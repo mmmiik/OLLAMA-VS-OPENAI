@@ -107,6 +107,109 @@ si las cambias en Vercel, hay que volver a desplegar.
   URL del túnel. Conviene protegerlo con un token o un proxy, para que no pueda usarlo
   cualquiera.
 
+## Endpoint `POST /api/debate` (orquestación en el servidor)
+
+Además de la web, hay un endpoint que coordina todo el debate en el servidor y devuelve JSON.
+**Está pensado para ejecutarse en local** (`npm run dev`): el servidor llama a Ollama en
+`OLLAMA_HOST` (por defecto `http://localhost:11434`), algo que desde Vercel no es posible.
+
+- **A = DeepSeek** (`deepseek-r1:8b`, Ollama local) y **B = OpenAI** (`gpt-4.1-mini`).
+  Cada modelo recibe su perfil como system prompt, el perfil del otro y todo lo dicho hasta
+  ese momento.
+- Al terminar, **DeepSeek recibe el diálogo completo** y devuelve una síntesis con
+  `acuerdos`, `desacuerdos` y `cuestion_abierta`.
+- Código: [app/api/debate/route.ts](app/api/debate/route.ts) (validación y errores),
+  [lib/orchestrator.ts](lib/orchestrator.ts) (turnos y síntesis),
+  [lib/providers.ts](lib/providers.ts) (llamadas con timeout),
+  [lib/profiles.ts](lib/profiles.ts) (perfiles y prompt de síntesis).
+
+### Petición y respuesta
+
+```json
+{ "pregunta": "¿Debería reducirse la semana laboral a 4 días?",
+  "perfiles": { "ollama": "analista", "openai": "extremista" },
+  "rondas": 2 }
+```
+
+Perfiles: `analista`, `extremista`, `pragmatico`, `idealista`. `perfiles` y `rondas` (1–5)
+son opcionales; por defecto `analista` / `extremista` y 2 rondas.
+
+```json
+{ "pregunta": "...", "perfiles": {...}, "rondas": 2, "duracion_ms": 101402,
+  "turnos": [ { "n": 1, "ronda": 1, "participante": "ollama",
+                "modelo": "ollama/deepseek-r1:8b", "perfil": "analista", "texto": "..." }, ... ],
+  "sintesis": { "modelo": "ollama/deepseek-r1:8b",
+                "acuerdos": [], "desacuerdos": ["..."], "cuestion_abierta": "..." } }
+```
+
+### Errores
+
+| Caso | HTTP | Cuerpo |
+| --- | --- | --- |
+| Pregunta vacía, perfil desconocido, `rondas` fuera de rango, JSON roto | 400 | `{ error, errores: [...] }` (todos a la vez, **sin llamar a ningún modelo**) |
+| Falta `OPENAI_API_KEY` | 500 | `{ error }` |
+| Ollama u OpenAI no accesibles o responden con error | 502 | `{ error, proveedor, tipo: "unreachable" \| "http" }` |
+| Un proveedor tarda demasiado | 504 | `{ error, proveedor, tipo: "timeout" }` |
+
+Timeouts configurables: `OLLAMA_TIMEOUT_MS` (180 000 por defecto) y `OPENAI_TIMEOUT_MS`
+(60 000). Las API keys solo se leen del entorno del servidor (`.env.local` / Vercel).
+
+## Pruebas (cómo repetirlas)
+
+Con `npm run dev` y Ollama arrancado. En PowerShell usa `curl.exe` y guarda el body en un
+archivo (`--data-binary "@body.json"`) para evitar problemas de comillas.
+
+**1. Validación** (todas responden 400 en milisegundos):
+
+```bash
+curl -X POST localhost:3000/api/debate -H "Content-Type: application/json" -d '{"pregunta":"   "}'
+curl -X POST localhost:3000/api/debate -H "Content-Type: application/json" \
+  -d '{"pregunta":"¿Edad de voto a 16?","perfiles":{"openai":"anarquista"}}'
+```
+
+Resultado real:
+`{"error":"Petición inválida.","errores":["Perfil desconocido para «openai»: \"anarquista\". Válidos: analista, extremista, pragmatico, idealista."]}`
+
+**2. Efecto de cambiar un perfil.** Misma pregunta (*¿Debería reducirse la semana laboral a
+4 días?*), A = `analista` en ambos casos, y solo cambia el perfil de B:
+
+```bash
+curl -X POST localhost:3000/api/debate -H "Content-Type: application/json" \
+  -d '{"pregunta":"¿Debería reducirse la semana laboral a 4 días?","perfiles":{"ollama":"analista","openai":"extremista"}}'
+# repetir con "openai":"pragmatico"
+```
+
+| | B = `extremista` | B = `pragmatico` |
+| --- | --- | --- |
+| Tono de B | «¡Ja! … el sueño ingenuo de los débiles», trabajo duro y autoridad | Pide datos, pruebas piloto y enfoque por sectores |
+| Respuesta de A | Rebate: la productividad no depende de las horas | Coincide y añade la desigualdad entre sectores |
+| `acuerdos` | `[]` | 2: decidir con datos y de forma gradual y sectorial |
+| `desacuerdos` | 2: bienestar y evidencia (A) frente a disciplina y fortaleza nacional (B) | `[]` |
+| `cuestion_abierta` | ¿Priorizar el bienestar social o la fortaleza nacional y el trabajo duro? | ¿Cómo implementarlo con datos sectoriales sólidos? |
+
+**Por qué cambia:** el perfil es el system prompt de B. El extremista no cede y polariza, así
+que la síntesis no encuentra acuerdos. El pragmático busca puntos intermedios y A coincide con
+él, así que la síntesis solo encuentra acuerdos. El analista (A) es el mismo en las dos
+pruebas, pero también cambia, porque responde a lo que dice B.
+
+**3. Fallo y recuperación de Ollama.**
+
+```powershell
+# Parar Ollama (cerrar el icono de la bandeja y el proceso ollama.exe) y llamar:
+curl.exe -X POST localhost:3000/api/debate -H "Content-Type: application/json" --data-binary "@body.json"
+```
+
+Resultado real, **502 en 0,01 s**:
+`{"error":"No se pudo conectar con Ollama en http://localhost:11434. Arranca Ollama (ollama serve) y comprueba que el modelo deepseek-r1:8b está descargado.","proveedor":"ollama","tipo":"unreachable"}`
+
+Al volver a arrancarlo (`ollama serve`), la misma petición vuelve a responder 200. La primera
+tras reiniciar es la más lenta, porque Ollama tiene que cargar el modelo (5,5 GB) en memoria.
+Si supera `OLLAMA_TIMEOUT_MS` responde **504** (`"tipo":"timeout"`), y basta con repetirla.
+
+> **Nota:** con Ollama 0.40.19, `deepseek-r1` razona siempre antes de contestar, aunque se pida
+> `think: false`. Por eso cada turno tarda entre 10 y 40 s y un debate de 2 rondas, unos
+> 100–120 s.
+
 ## Scripts
 
 | Comando | Qué hace |
