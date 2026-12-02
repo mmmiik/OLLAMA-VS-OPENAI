@@ -130,7 +130,7 @@ export function Debate() {
 
       <div className="-mx-2 mt-3 flex flex-1 flex-col gap-4 overflow-y-auto px-2 py-2">
         {!topic && (
-          <p className="m-auto max-w-sm text-center text-sm text-rose-100/80">
+          <p className="m-auto max-w-sm text-center text-sm text-slate-300">
             Escribe una pregunta u opinión y {SPEAKERS.demos.name} y{" "}
             {SPEAKERS.tribuno.name} la debatirán: {ROUNDS} intervenciones cada
             uno. Al terminar, {JUDGE.name} emitirá su veredicto.
@@ -156,7 +156,7 @@ export function Debate() {
                 left ? "self-start" : "items-end self-end"
               )}
             >
-              <span className="px-2 text-xs text-rose-100/80">
+              <span className="px-2 text-xs text-slate-300">
                 <span className={cn("font-semibold", s.accent.text)}>
                   {s.name}
                 </span>{" "}
@@ -169,7 +169,7 @@ export function Debate() {
                     ? "border-l-4 shadow-neu-inset"
                     : "border-r-4 shadow-neu-sm",
                   s.accent.border,
-                  isFinal && "ring-1 ring-rose-200/40"
+                  isFinal && "ring-1 ring-slate-300/40"
                 )}
               >
                 {t.content ||
@@ -193,15 +193,15 @@ export function Debate() {
         )}
 
         {status === "done" && (
-          <p className="self-center text-xs text-rose-100/80">Fin del debate</p>
+          <p className="self-center text-xs text-slate-300">Fin del debate</p>
         )}
         {status === "stopped" && (
-          <p className="self-center text-xs text-rose-100/80">
+          <p className="self-center text-xs text-slate-300">
             Debate detenido
           </p>
         )}
         {error && (
-          <p className="max-w-md self-center rounded-2xl bg-neu px-4 py-3 text-center text-xs text-rose-50 shadow-neu-inset">
+          <p className="max-w-md self-center rounded-2xl bg-neu px-4 py-3 text-center text-xs text-slate-100 shadow-neu-inset">
             ⚠️ {error}
           </p>
         )}
@@ -240,7 +240,7 @@ function SpeakerTag({
       >
         {p.name}
       </span>
-      <span className="truncate text-[11px] text-rose-100/70">{p.model}</span>
+      <span className="truncate text-[11px] text-slate-400">{p.model}</span>
     </div>
   )
 }
@@ -264,7 +264,7 @@ function JudgeTag({
       >
         ⚖️ {JUDGE.name}
       </span>
-      <span className="text-[11px] text-rose-100/70">
+      <span className="text-[11px] text-slate-400">
         {JUDGE.model} · mediadora
       </span>
       <span className="flex items-center gap-1.5 text-[11px] whitespace-nowrap text-slate-100">
@@ -352,7 +352,7 @@ function VerdictCard({
         >
           ⚖️ Veredicto de {JUDGE.name}
         </span>
-        <span className="text-[11px] text-rose-100/70">{JUDGE.model}</span>
+        <span className="text-[11px] text-slate-400">{JUDGE.model}</span>
       </header>
 
       {!parsed ? (

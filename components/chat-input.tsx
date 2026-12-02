@@ -18,7 +18,7 @@ export function ChatInput({
         type="text"
         placeholder="Escribe un mensaje..."
         disabled={disabled}
-        className="h-10 flex-1 bg-transparent text-slate-200 outline-none placeholder:text-rose-200/70 disabled:opacity-60"
+        className="h-10 flex-1 bg-transparent text-slate-200 outline-none placeholder:text-slate-400 disabled:opacity-60"
         {...props}
       />
       <button
