@@ -7,6 +7,7 @@ import {
   openaiChat,
   ProviderError,
 } from "@/lib/providers"
+import { parseSynthesis, SYNTHESIS_SCHEMA } from "@/lib/synthesis"
 
 export type Seat = "ollama" | "openai"
 export const SEATS: Seat[] = ["ollama", "openai"] // empieza DeepSeek
@@ -31,17 +32,6 @@ export type Sintesis = {
   acuerdos: string[]
   desacuerdos: string[]
   cuestion_abierta: string
-}
-
-/** Estructura que Ollama está obligado a devolver en la síntesis. */
-const SYNTHESIS_SCHEMA = {
-  type: "object",
-  properties: {
-    acuerdos: { type: "array", items: { type: "string" } },
-    desacuerdos: { type: "array", items: { type: "string" } },
-    cuestion_abierta: { type: "string" },
-  },
-  required: ["acuerdos", "desacuerdos", "cuestion_abierta"],
 }
 
 /** Letra con la que la síntesis identifica a cada participante. */
@@ -97,28 +87,15 @@ function messagesFor(
   return merged
 }
 
-function parseSynthesis(text: string): Omit<Sintesis, "modelo"> {
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)
-  let data: {
-    acuerdos?: unknown
-    desacuerdos?: unknown
-    cuestion_abierta?: unknown
-  }
+function parseOrFail(text: string): Omit<Sintesis, "modelo"> {
   try {
-    data = JSON.parse(json)
+    return parseSynthesis(text)
   } catch {
     throw new ProviderError(
       "ollama",
       "http",
       "La síntesis de ollama no es un JSON válido."
     )
-  }
-  const list = (v: unknown) =>
-    Array.isArray(v) ? v.map(String).filter((s) => s.trim()) : []
-  return {
-    acuerdos: list(data.acuerdos),
-    desacuerdos: list(data.desacuerdos),
-    cuestion_abierta: String(data.cuestion_abierta ?? "").trim(),
   }
 }
 
@@ -165,5 +142,5 @@ export async function runDebate(
     signal,
     { schema: SYNTHESIS_SCHEMA, temperature: 0.2, maxTokens: 4096 }
   )
-  return { turnos, sintesis: { modelo: MODEL.ollama, ...parseSynthesis(raw) } }
+  return { turnos, sintesis: { modelo: MODEL.ollama, ...parseOrFail(raw) } }
 }

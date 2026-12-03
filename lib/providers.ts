@@ -1,9 +1,11 @@
 import type { ChatMessage } from "@/lib/chat-types"
 
 /** Error de un proveedor con causa clara, para mapearlo a una respuesta HTTP. */
+export type ProviderName = "ollama" | "openai" | "mistral"
+
 export class ProviderError extends Error {
   constructor(
-    public provider: "ollama" | "openai",
+    public provider: ProviderName,
     public kind: "timeout" | "unreachable" | "http",
     message: string,
     public upstreamStatus?: number
@@ -18,14 +20,21 @@ export const OLLAMA_MODEL =
   process.env.NEXT_PUBLIC_OLLAMA_MODEL ??
   "deepseek-r1:8b"
 export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4.1-mini"
+export const MISTRAL_MODEL = process.env.MISTRAL_MODEL ?? "mistral-small-latest"
 
 const num = (v: string | undefined, d: number) =>
   Number(v) > 0 ? Number(v) : d
 export const OLLAMA_TIMEOUT_MS = num(process.env.OLLAMA_TIMEOUT_MS, 180_000)
 export const OPENAI_TIMEOUT_MS = num(process.env.OPENAI_TIMEOUT_MS, 60_000)
 
+const API_NAME: Record<ProviderName, string> = {
+  ollama: "Ollama",
+  openai: "OpenAI",
+  mistral: "Mistral",
+}
+
 async function post(
-  provider: "ollama" | "openai",
+  provider: ProviderName,
   url: string,
   headers: Record<string, string>,
   body: unknown,
@@ -53,7 +62,7 @@ async function post(
       "unreachable",
       provider === "ollama"
         ? `No se pudo conectar con Ollama en ${OLLAMA_HOST}. Arranca Ollama (ollama serve) y comprueba que el modelo ${OLLAMA_MODEL} está descargado.`
-        : "No se pudo conectar con la API de OpenAI."
+        : `No se pudo conectar con la API de ${API_NAME[provider]}.`
     )
   }
   if (!res.ok) {
@@ -113,19 +122,32 @@ export async function ollamaChat(
   return text.trim()
 }
 
-export async function openaiChat(
+const CHAT_URL = {
+  openai: "https://api.openai.com/v1/chat/completions",
+  mistral: "https://api.mistral.ai/v1/chat/completions",
+}
+
+/**
+ * Chat Completions (formato OpenAI, que también acepta Mistral), sin streaming.
+ * Con `json: true` el proveedor está obligado a devolver un objeto JSON
+ * (`response_format: json_object`); el prompt debe describir sus claves.
+ */
+export async function chatCompletion(
+  provider: "openai" | "mistral",
   apiKey: string,
   system: string,
   messages: Msg[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  options: { json?: boolean } = {}
 ): Promise<string> {
   const data = await post(
-    "openai",
-    "https://api.openai.com/v1/chat/completions",
+    provider,
+    CHAT_URL[provider],
     { Authorization: `Bearer ${apiKey}` },
     {
-      model: OPENAI_MODEL,
+      model: provider === "openai" ? OPENAI_MODEL : MISTRAL_MODEL,
       messages: [{ role: "system", content: system }, ...messages],
+      ...(options.json && { response_format: { type: "json_object" } }),
     },
     OPENAI_TIMEOUT_MS,
     signal
@@ -134,9 +156,18 @@ export async function openaiChat(
     .choices?.[0]?.message?.content
   if (!text?.trim())
     throw new ProviderError(
-      "openai",
+      provider,
       "http",
-      "openai devolvió una respuesta vacía."
+      `${API_NAME[provider]} devolvió una respuesta vacía.`
     )
   return text.trim()
+}
+
+export function openaiChat(
+  apiKey: string,
+  system: string,
+  messages: Msg[],
+  signal: AbortSignal
+): Promise<string> {
+  return chatCompletion("openai", apiKey, system, messages, signal)
 }
