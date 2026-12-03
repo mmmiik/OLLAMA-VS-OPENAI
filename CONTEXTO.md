@@ -1,203 +1,251 @@
-# Contexto del proyecto — Mesa de debate IA
+# Contexto del proyecto — The Machine Times (Mesa de debate IA)
 
-Este documento sirve para retomar el proyecto, tú o una sesión de IA. Resume en qué punto está, por qué se tomaron las decisiones y qué falta. El README es la documentación de entrega. Este archivo es la memoria de trabajo.
+Este documento sirve para retomar el proyecto desde cualquier ordenador, tú o una sesión de IA.
+Resume en qué punto está, por qué se tomaron las decisiones y qué falta. El README es la
+documentación de entrega; este archivo es la memoria de trabajo.
 
-- **Repositorio local:** `d:\0612\ollama vs openai\ollamavsopenmiquel`, rama `main`.
-- **Despliegue:** https://ollama-vs-openai-five.vercel.app. Vercel redespliega solo al hacer push a GitHub.
-- **Stack:**
-  - Next.js 16.4 con App Router, React 19.3 y Tailwind 4.
-  - Iconos de lucide-react.
-  - TypeScript.
-
-> ⚠️ **Antes de tocar código:** según `AGENTS.md`, esta versión de Next.js no coincide con lo que la mayoría de modelos conoce. Consulta antes `node_modules/next/dist/docs/`.
+> **Para la sesión de IA que lea esto:** cuando el usuario pida que le leas la información o
+> que le digas qué quería hacer, empieza por la sección **0. LO SIGUIENTE**, y dile
+> explícitamente que **lo importante a continuación es seguir trabajando la estética del sitio**.
 
 ---
 
-## 1. Historial de entregas
+## 0. LO SIGUIENTE (prioridad del usuario, 3 dic 2026)
+
+**Lo importante a continuación es seguir trabajando la estética del sitio.** Lo que quiere el
+usuario, con sus palabras resumidas:
+
+1. **Todo un poco más oscuro.** Ahora el papel es muy claro (`#f6f4ef`) y el fondo es un velo
+   crema sobre el vídeo. Quiere un ambiente general más oscuro (papel más envejecido/tostado,
+   fondo más oscuro, sombras más profundas), sin perder legibilidad.
+2. **Un periódico más realista:** que casi no haya apartados aparte de los de las IAs. Hoy hay
+   bastante «interfaz web» (franja superior con botones, nav de secciones, textos de ayuda,
+   rejilla «Las intervenciones», bloque «Opinión», columna de índice…). La idea es que parezca
+   un periódico de verdad, donde casi todo el contenido son las IAs y su debate.
+3. **Que todo se mueva como los diarios de Harry Potter** (El Profeta): fotos que se mueven
+   dentro de su marco, titulares y texto que aparecen como tinta, elementos «vivos» en la
+   página. Respetando `prefers-reduced-motion`.
+4. **En general, más detalle:** acabados de periódico real (texturas, filetes, ornamentos,
+   tipografía más cuidada, pies de foto, columnas de texto, etc.).
+
+Recordatorio de cómo trabaja el usuario: **hacer solo lo que pide**, proponer ideas de diseño
+antes de cambiar mucho y, si hay dudas, entrar en modo plan y preguntar. No rehacer el diseño
+por iniciativa propia (ya pasó una vez y lo rechazó).
+
+Después (o en paralelo, si el usuario lo pide) queda **la fase 3**: conectar el debate real
+(ver sección 7).
+
+---
+
+## 1. Datos básicos
+
+- **Repositorio:** https://github.com/mmmiik/OLLAMA-VS-OPENAI, rama `main`.
+- **Despliegue:** https://ollama-vs-openai-five.vercel.app. Vercel redespliega solo al hacer
+  push. **La entrega es el enlace de Vercel.**
+- **Stack:** Next.js 16.4 (App Router), React 19.3, Tailwind 4, TypeScript, lucide-react,
+  BoopFace 0.9.2.
+- **Windows y PowerShell 5.1:** usar `npm.cmd` / `npx.cmd` (la política de ejecución bloquea
+  `npm.ps1`). No existe `&&`; se encadena con `;`.
+
+> ⚠️ **Antes de tocar código:** según `AGENTS.md`, esta versión de Next.js no coincide con lo
+> que la mayoría de modelos conoce. Consulta `node_modules/next/dist/docs/`.
+
+## 2. Historial de entregas
 
 | Entrega | Qué se pedía | Estado |
 |---|---|---|
-| Primera versión | Debate entre IAs (Ollama, OpenAI y Mistral) en una tarjeta de chat | Entregada |
-| **0613** | Endpoint `/api/debate` con validación, síntesis de DeepSeek, timeouts y pruebas en el README | Entregada |
-| **Actual: «mejorar la interfaz»** | Personalidades, navegación por turnos, moderadora DeepSeek y diseño neumórfico accesible | **Hecha y verificada en local. Falta commit, push y comprobar Vercel** |
+| Primera versión | Debate entre IAs en una tarjeta de chat | Entregada |
+| 0613 | `/api/debate`, síntesis de DeepSeek, personalidades, navegación por turnos | Entregada |
+| **0614 (actual)** | Avatares BoopFace con expresiones, prueba de las 28 expresiones, fondo + tarjeta neumórfica | Backend hecho; UI del periódico hecha con datos de ejemplo; **falta conectar el debate real y la estética final** |
 
-### Lo que pide la entrega actual
-- **Papeles:** OpenAI y Mistral son los participantes. DeepSeek, en local con Ollama, es la moderadora y devuelve **acuerdos, desacuerdos y una cuestión abierta**.
-- **Personalidades:** dos selectores con al menos 6 de las 8 personalidades y la descripción de la elegida. Se envía el id del perfil a la API y el servidor aplica sus instrucciones.
-- **Prueba de dos debates:** misma pregunta («¿Debería prohibirse el uso de IA en las pruebas prácticas de programación?»), cambiando solo una personalidad.
-- **Validación y estados:**
-  - Una pregunta vacía o con solo espacios no se envía.
-  - Durante la generación no se puede volver a enviar.
-  - Hay estado de carga.
-  - El reintento conserva la pregunta y las personalidades.
-- **Durante la moderación:** las intervenciones ya recibidas se pueden ver mientras DeepSeek modera.
-- **Navegación:**
-  - Anterior y Siguiente.
-  - Contador «Turno 2 de N».
-  - Filtro por participante.
-  - Reproducir/Pausar, que es opcional.
-- **Resultado:** la síntesis aparece destacada. Un debate nuevo reinicia el turno y el filtro.
-- **Diseño neumórfico accesible:**
-  - Texto legible y foco visible.
-  - Botones activos y desactivados distinguibles.
-  - Funciona en pantalla estrecha y con teclado.
-- **Entrega:** el enlace de Vercel, con las Environment Variables configuradas.
+### Lo que pide la entrega 0614
+- **Tres avatares BoopFace** (OpenAI, Mistral, DeepSeek con la etiqueta «Moderadora»), cada uno
+  con identidad propia y un estilo común.
+- **Cada modelo devuelve `{texto, expresion}`.** El servidor valida contra el catálogo de 28;
+  si falta o es inválida → `idle`, **conservando el texto**. El servidor añade `modelo` y
+  `personalidad`.
+- **El cliente reproduce** `avatar.play(turno.expresion)` en el avatar correcto al avanzar y
+  al retroceder.
+- **Modo de prueba** con un turno por expresión (28), con la misma lógica de reproducción.
+- **Fondo** coherente con una tarjeta neumórfica que domina la página; legible en pantalla
+  estrecha; con movimiento reducido el hablante se identifica sin animación.
+- **Rúbrica «Excelente»:** además, que un valor inválido lleve a reposo sin perder el texto.
 
-### Decisiones del usuario
-- 3 rondas, con 3 intervenciones de cada participante, **6 turnos en total**.
-- Sin prisa para esta versión: «haz lo que mejor venga o pida la app». Por eso los turnos llegan en **streaming NDJSON**.
+## 3. Decisiones de diseño tomadas (con el usuario)
 
----
+- El div de 1268 px es **un periódico «clean»**, 1:1 con la referencia
+  `media/img/d519730d1fef5d2cfca9fcbd64657413.jpg` (The Fox Newspaper), con toques
+  neumórficos sutiles. Cabecera: **THE MACHINE TIMES**. La inspiración original del usuario
+  eran **los diarios de Harry Potter**.
+- **Portada en tres columnas:** izquierda = índice de turnos; centro = foto grande con
+  **OpenAI y Mistral cara a cara**, la pregunta como titular, el artículo y los controles;
+  derecha = **DeepSeek Moderadora**.
+- **Configuración en la propia portada:** el titular es un campo hundido; la personalidad se
+  elige bajo cada foto.
+- **Botón «Edición especial · 28 expresiones»** donde la referencia tiene SUBSCRIBE.
+- La expresión de DeepSeek se valida en el servidor con **`/api/moderacion`**.
+- **Blanco y negro; el color solo lo llevan las IAs** (OpenAI ámbar `#f5a524`, Mistral azul
+  `#3ba7f0`, DeepSeek verde `#22b884`).
+- Secciones bajo la portada: **LAS INTERVENCIONES** (rejilla) y **OPINIÓN** (bloque negro).
+  *(Ojo: el usuario ahora quiere menos apartados; ver sección 0.)*
+- **Fondo:** vídeo de páginas de libro (`public/video/fondo.webm` / `.mp4`), a pantalla
+  completa, fijo, con blur, en bucle de ida y vuelta a 0,75×. Encima, un velo del tono del
+  papel para bajar el contraste. El periódico tiene grano, sombra en los bordes y dos hojas
+  debajo que asoman (ocultas en móvil).
 
-## 2. Arquitectura
+## 4. Arquitectura
 
 ```
 Navegador ──POST /api/turnos──▶ Servidor (Vercel o local)
-   │                              ├─ OpenAI   (OPENAI_API_KEY)
-   │◀── NDJSON, un turno por línea┘─ Mistral  (MISTRAL_API_KEY)
+   │                              ├─ OpenAI   (OPENAI_API_KEY)   modo JSON
+   │◀── NDJSON, un turno por línea┘─ Mistral  (MISTRAL_API_KEY)  modo JSON
    │
-   └──POST http://localhost:11434/api/chat ──▶ Ollama en ESTE PC (DeepSeek moderadora)
+   ├──POST http://localhost:11434/api/chat ──▶ Ollama en el PC del usuario (DeepSeek)
+   └──POST /api/moderacion ──▶ valida la síntesis y la expresión de DeepSeek
 ```
 
-**Por qué DeepSeek se llama desde el navegador:** el servidor de Vercel no puede llegar al `localhost` del PC del usuario, y el navegador sí. Para que el navegador pueda hablar con Ollama, este tiene que permitir el origen de la web en `OLLAMA_ORIGINS`.
+DeepSeek se llama desde el navegador porque Vercel no puede llegar al `localhost` del usuario.
+Ollama tiene que permitir el origen de la web en `OLLAMA_ORIGINS`.
 
-### Flujo de un debate
-1. El usuario escribe la pregunta y elige las dos personalidades.
-2. `streamTurns()` llama a `/api/turnos`, que valida la petición y abre el stream.
-3. OpenAI abre el debate y los dos participantes se alternan durante 3 rondas. Cada turno se envía en cuanto está listo: unos 2 s por turno y entre 11 y 13 s para los 6.
-4. Al llegar el evento `fin`, el navegador llama a `moderate()`, que envía la transcripción a DeepSeek. Tarda entre 10 y 30 s.
-5. Se muestra la síntesis. Si solo falla la moderación, **Reintentar** repite solo la moderación, sin rehacer los turnos.
+### Formato de un turno (`lib/mesa.ts`)
+```ts
+type Turno = {
+  n: number; ronda: number
+  modelo: "openai" | "mistral" | "deepseek"
+  personalidad: PersonalityId | null
+  texto: string
+  expresion: Expresion            // siempre del catálogo
+  expresion_recibida?: string | null  // lo que propuso si no era válido
+  version: string
+}
+```
 
----
+## 5. Archivos
 
-## 3. Archivos
-
-### Nuevos (entrega actual)
+### Backend (fase 1, hecho y verificado)
 | Archivo | Qué hace |
 |---|---|
-| `lib/personalities.ts` | Define las 8 personalidades (analítica, escéptica, pragmática, creativa, empática, estratega, pedagógica y conciliadora). Cada una tiene `{nombre, descripcion, instrucciones}`. Exporta también `isPersonalityId()`. Las instrucciones son prosa sin markdown, de 110 palabras como máximo y en español. |
-| `lib/mesa.ts` | Tipos y constantes compartidos por cliente y servidor: `Seat`, `SEATS`, `ROUNDS=3`, `TOTAL_TURNS=6` y `MAX_QUESTION=500`. Los colores son ámbar para OpenAI, sky para Mistral y esmeralda para la moderadora. También define `Turno` y `TurnosEvent`, y contiene `buildTurnMessages()`, que construye el historial desde el punto de vista de cada participante y añade una nota de moderación. |
-| `lib/synthesis.ts` | Contiene `SynthesisData`, `SYNTHESIS_SCHEMA`, `parseSynthesis()`, `MODERATOR_PROMPT` y `buildModeratorMessages()`. No depende del servidor. |
-| `app/api/turnos/route.ts` | Recibe `POST {pregunta, perfiles:{openai, mistral}}` y responde en NDJSON. Valida la petición antes de llamar a ningún modelo: si no es válida devuelve 400 con `errores[]`, y si faltan claves devuelve 500. `maxDuration = 60`. La generación se cancela si el cliente aborta. |
-| `components/neu.ts` | Clases neumórficas reutilizables: `FOCUS`, `BUTTON` y `TOGGLE`. |
-| `components/personality-select.tsx` | Etiqueta, `<select>` nativo y la descripción de la personalidad con `aria-live`. |
-| `components/turn-viewer.tsx` | Muestra una intervención cada vez, con los botones de filtro (`aria-pressed`), Anterior/Siguiente, el contador, Reproducir/Pausar y la navegación con las flechas ← →. |
-| `components/synthesis-card.tsx` | Tarjeta de la conclusión con acuerdos, desacuerdos y la cuestión abierta destacada. |
+| `lib/expresiones.ts` | Catálogo `EXPRESIONES` (28 ids → nombre en español), `validarExpresion`, `extraerJson`, `parseIntervencion`, `CATALOGO_PROMPT` |
+| `lib/personalities.ts` | 8 personalidades. `COMMON` pide responder SOLO `{"texto","expresion"}` con el catálogo; cada personalidad sugiere sus expresiones típicas |
+| `lib/providers.ts` | `chatCompletion(..., {json: true})` añade `response_format: json_object` |
+| `lib/mesa.ts` | `Seat`, `Hablante`, `HABLANTES`, `IDENTIDAD` (nombre, rol, color, tinta, redondez), `Turno`, `buildTurnMessages` |
+| `app/api/turnos/route.ts` | 3 rondas en modo JSON, `parseIntervencion`, el servidor añade `modelo`, `personalidad` y `version` |
+| `lib/synthesis.ts` | `MODERATOR_PROMPT` pide también `expresion`; `parseModeracion` |
+| `app/api/moderacion/route.ts` | `POST {respuesta}` → 200 / 400 / 422 |
+| `lib/stream.ts` | `streamTurns()`; `moderate()` llama a Ollama y valida con `/api/moderacion` |
 
-### Modificados
-- `components/debate.tsx`: reescrito. Contiene el estado y las fases `idle | debating | moderating | done | error`, el cursor derivado (`number | "end"`), el reintento por fase y la reproducción cada 5 s.
-- `lib/stream.ts`: reescrito con `streamTurns()`, `moderate()` y `readLines()`.
-- `lib/providers.ts`: añade `chatCompletion("openai" | "mistral", …)`, `MISTRAL_MODEL` y el tipo `ProviderName`.
-- `lib/orchestrator.ts`, que es la parte de `/api/debate`: ahora usa `parseSynthesis` y `SYNTHESIS_SCHEMA` de `lib/synthesis.ts`.
-- `components/chat-card.tsx` y `app/page.tsx`: márgenes y tamaños adaptados a móvil.
-- `app/globals.css` y `app/layout.tsx`: **solo cambios de formato de Prettier**.
-- `README.md`: reescrito. La entrega 0613 queda al final, bajo «Entrega anterior (0613)».
+### UI del periódico (fase 2, hecha con datos de ejemplo)
+| Archivo | Qué hace |
+|---|---|
+| `app/page.tsx` | Vídeo fijo con blur + velo + hojas de debajo + la hoja del periódico |
+| `app/globals.css` | Tokens de papel (`--paper`, `--ink`…), utilidades `neu-raised`, `neu-pressed`, `neu-inset`, `paper-sheet`, `paper-under` |
+| `app/layout.tsx` | Oswald (`--font-display`) + Merriweather (`--font-serif`), tema claro forzado |
+| `components/times/the-machine-times.tsx` | Contenedor con todo el estado (pregunta, perfiles, fase, edición especial, turnos, filtro, cursor, reproducción) |
+| `components/times/masthead.tsx` | Franja superior, título y menú de secciones |
+| `components/times/lead-story.tsx` | Foto con los 2 avatares, titular/campo, artículo, firma y controles |
+| `components/times/turn-index.tsx` | Índice de turnos (columna izquierda / tira en móvil) |
+| `components/times/moderator-column.tsx` | DeepSeek Moderadora (columna derecha) |
+| `components/times/interventions-grid.tsx`, `opinion.tsx`, `section-title.tsx` | Secciones bajo la portada |
+| `components/times/boop-avatar.tsx` | Envoltorio de `<boop-face>`: import dinámico, tamaño, 3D, redondez y `play()` del turno visible |
+| `components/times/typewriter.tsx` | Texto que se escribe solo (entero con movimiento reducido y para lectores de pantalla) |
+| `components/times/ui.ts` | Clases compartidas (`FOCUS`, `BTN`, `PILL`, `KICKER`, `META`) |
+| `hooks/use-reduced-motion.ts` | `prefers-reduced-motion` |
+| `lib/muestra.ts` | Debate de ejemplo (6 turnos; el 6 tiene `"bailar"` → `idle`) y conclusión de ejemplo |
+| `lib/edicion-especial.ts` | Los 29 turnos de la edición especial (28 expresiones + 1 inválida) |
+| `types/boopface.d.ts` | Tipos JSX de `<boop-face>` |
 
-### Borrados
-- `lib/debate.ts` y `components/chat-input.tsx`, que pertenecían a la interfaz antigua de Demos, Tribuno y Aequitas.
+### De entregas anteriores (sin tocar)
+`/api/debate`, `/api/openai`, `/api/mistral`, `lib/orchestrator.ts`, `lib/personas.ts`,
+`lib/profiles.ts`. Se borraron `components/debate.tsx`, `chat-card.tsx`, `chat-input.tsx` y
+`lib/debate.ts` (la UI antigua); su lógica de fases sirve de referencia en el historial de git.
 
-### Sin tocar, de la entrega anterior
-- `/api/debate`, `/api/openai`, `/api/mistral`, `lib/personas.ts` y `lib/profiles.ts`.
+## 6. BoopFace: lo que hay que saber
 
----
+- Usar **`import("boopface/lite")`**. La versión completa carga skins con URLs dinámicas que
+  Turbopack no empaqueta («Can't resolve <dynamic>»). La lite tiene todas las expresiones y 3D.
+- Web Component `<boop-face size color eye-color auto-sleep petting>`. Métodos: `play(id)`,
+  `reset()`, `setView("3d")`, `setHeadRoundness(0–100)`, `sleep()`, `wake()`.
+- Eventos: `action-state` (`detail.action`, `phase`, `source`) y `face-state`. Las variantes
+  `waiting-*` se emiten como acción `waiting`.
+- **`wake` solo funciona si está dormido del todo** (dormirse tarda ~2,2 s). `boop-avatar.tsx`
+  primero lo duerme si hace falta y luego lo despierta; tras `sleep` hace `reset()`.
+- Respeta `prefers-reduced-motion` solo. **Deja de pintar cuando está fuera de pantalla**
+  (por eso una captura de página completa puede mostrar un avatar vacío: no es un bug).
 
-## 4. Ollama en este PC
+## 7. Pendiente
 
-- El ejecutable está en `D:\Ollama\ollama.exe` y los modelos en `D:\Ollama\Models`.
-- Hay variables de entorno de usuario definidas: `OLLAMA_MODELS=D:\Ollama\Models`, la carpeta `D:\Ollama` en el PATH y `OLLAMA_ORIGINS=https://ollama-vs-openai-five.vercel.app,http://localhost:3000`.
-- **La app de escritorio (`ollama app.exe`) no arranca el servidor.** Hay que arrancarlo a mano:
-  ```
-  ollama serve
-  ```
-  y comprobarlo con `ollama list`. El modelo que se usa es `deepseek-r1:8b`.
-- GPU NVIDIA T1000 de 8 GB, que genera unos 23 tokens/s.
-- Si cambias el dominio de Vercel, añádelo a `OLLAMA_ORIGINS` y reinicia `ollama serve`.
+1. **Estética (lo siguiente, ver sección 0).**
+2. **Fase 3 — conectar el debate real:**
+   - Crear `hooks/use-debate.ts` con la lógica antigua: fases `idle | debating | moderating |
+     done | error`, cursor derivado `number | "end"`, filtro, reproducción cada 5 s, reintento
+     por fase, detener/abortar, usando `streamTurns` y `moderate`.
+   - Sustituir `imprimir()` de `the-machine-times.tsx`, que ahora carga `lib/muestra.ts`.
+   - Estados de la moderadora (p. ej. `waiting-*` en su avatar mientras modera), errores y
+     estado visibles, y desactivar «Edición especial» mientras se genera.
+3. **Fase 5:** repaso de móvil y movimiento reducido, `npm.cmd run build`, actualizar README.
+4. **Vídeo de fondo:** `public/video/fondo.*` sale de una vista previa de Artlist **con marca de
+   agua**. Hay que sustituirlo por el archivo con licencia antes de entregar. El original está
+   en `media/vid/` (7,5 MB; no hace falta subirlo).
+5. Commit, push y comprobar Vercel: **los hace el usuario.**
 
-### Truco imprescindible con DeepSeek
-Ollama 0.40.19 **ignora `think: false`** con `deepseek-r1:8b`. Con la opción ignorada, el modelo razona durante minutos y devuelve el contenido vacío o agota el tiempo.
+## 8. Verificación hecha
 
-- **Solución:** añadir al final de los mensajes un prefill de la asistente con el bloque de razonamiento vacío:
-  ```js
-  { role: "assistant", content: "<think>\n\n</think>\n\n" }
-  ```
-- **No se puede combinar con `format`** (JSON schema), porque Ollama devuelve «Failed to initialize samplers». Por eso `moderate()` pide el JSON en el prompt y lo lee con `parseSynthesis()`, que toma el texto desde el primer `{` hasta el último `}`.
-- Con este truco, la moderación tarda entre 10 y 30 s, y más la primera vez mientras carga el modelo. El timeout está en 180 s.
+- `npx.cmd tsc --noEmit` y `npm.cmd run lint`: sin errores.
+- `/api/moderacion`: válida → se mantiene; `"bailar"` → `idle` + `expresion_recibida`; sin
+  expresión → `idle` + `null`; con prefijo `<think>` → OK; JSON roto → 422; body vacío → 400.
+- `/api/turnos` real: OpenAI `think`/`think`/`bow`, Mistral escéptica `inspect`/`inspect`/`shake`.
+- Edición especial con Playwright (Chrome) escuchando `action-state` por avatar: los 28 turnos
+  reproducen su expresión en el avatar correcto, también hacia atrás; el 29 queda en reposo
+  con el aviso «propuso «bailar»…». Sin errores de consola.
+- 1440 px y 375 px, con y sin movimiento reducido: sin scroll horizontal.
 
----
+## 9. Ollama
 
-## 5. Variables de entorno
+- Modelo: **`deepseek-r1:8b`** → `ollama pull deepseek-r1:8b`.
+- **La app de escritorio no siempre arranca el servidor:** `ollama serve` y comprobar con
+  `ollama list`.
+- `OLLAMA_ORIGINS=https://ollama-vs-openai-five.vercel.app,http://localhost:3000` (variable de
+  usuario). Reiniciar `ollama serve` tras cambiarla.
+- En el PC original: ejecutable en `D:\Ollama\ollama.exe`, modelos en `D:\Ollama\Models`
+  (`OLLAMA_MODELS`), GPU NVIDIA T1000 8 GB (~23 tokens/s).
+- **Truco con DeepSeek:** Ollama 0.40.19 ignora `think: false`. Se añade un prefill
+  `{ role: "assistant", content: "<think>\n\n</think>\n\n" }`. **No se combina con `format`**
+  («Failed to initialize samplers»): el JSON se pide en el prompt. Moderación: 10–30 s;
+  timeout 180 s.
+
+## 10. Variables de entorno
 
 | Variable | Dónde | Obligatoria |
 |---|---|---|
 | `OPENAI_API_KEY` | `.env.local` y Vercel (Production) | Sí |
-| `MISTRAL_API_KEY` | `.env.local` y Vercel (Production) | Sí. Tiene que ser de una cuenta con plan; si no, Mistral devuelve 402 |
-| `OPENAI_MODEL`, `MISTRAL_MODEL` | Servidor | No. Por defecto `MISTRAL_MODEL` es `mistral-small-latest` |
-| `NEXT_PUBLIC_OLLAMA_URL`, `NEXT_PUBLIC_OLLAMA_MODEL` | Build | No. Por defecto son `http://localhost:11434` y `deepseek-r1:8b`. Se fijan al hacer `next build` |
-| `OLLAMA_ORIGINS` | PC del usuario, no Vercel | Sí, para que el navegador pueda hablar con Ollama |
+| `MISTRAL_API_KEY` | `.env.local` y Vercel (Production) | Sí (cuenta con plan; si no, 402) |
+| `OPENAI_MODEL`, `MISTRAL_MODEL` | Servidor | No |
+| `NEXT_PUBLIC_OLLAMA_URL`, `NEXT_PUBLIC_OLLAMA_MODEL` | Build | No |
+| `OLLAMA_ORIGINS` | PC del usuario | Sí, para la moderación |
 
-- **Nunca** se pegan claves en el chat ni se suben a git. `.env.local` está en `.gitignore`.
+`.env.local` **no se sube a git**: en el otro ordenador hay que crearlo de nuevo con las claves.
 
----
-
-## 6. Verificación hecha (en local)
-
-- `npx tsc --noEmit`, `npm run lint` y `npm run build` pasan sin errores.
-- Con `curl`:
-  - Una pregunta vacía, una con solo espacios o una personalidad desconocida devuelven 400 al momento.
-  - El stream envía los 6 turnos en unos 12 s.
-- Con Playwright y Chrome a 375 px y en escritorio:
-  - **Pantalla:** no hay desbordamiento horizontal.
-  - **Validación:** con solo espacios, el botón queda desactivado y aparece el aviso.
-  - **Teclado:**
-    - El orden de Tab es correcto.
-    - Se puede completar un debate entero solo con teclado.
-    - Las flechas ← → y el botón Anterior funcionan.
-  - **Tiempos:** el primer turno aparece a los 2,7 s, los 6 a los 11,8 s y la síntesis a los 38 s.
-  - **Filtro:** con Mistral muestra «Turno 1 de 3».
-  - **Reproducción:** Reproducir avanza y Pausar se detiene.
-  - **Nuevo debate:** reinicia el filtro a Todos.
-  - **Consola:** sin errores.
-- **Prueba de personalidad:** con Mistral escéptica, la moderadora encontró 0 acuerdos y 5 desacuerdos; con Mistral conciliadora, 6 acuerdos y 2 desacuerdos. Los extractos están en el README.
-
-### Limitaciones conocidas
-- DeepSeek de 8B no siempre es fiel:
-  - Varía entre ejecuciones.
-  - Una vez atribuyó a OpenAI una idea de Mistral.
-  - En otra ejecución con Mistral conciliadora no encontró acuerdos.
-- Probé un prompt más estricto, con «X sostiene que…; Y sostiene que…», y no mejoró, así que lo quité. Esto está documentado en el README.
-- La moderación solo funciona en un PC con Ollama arrancado y con el origen permitido en `OLLAMA_ORIGINS`. Desde otro ordenador se ven los turnos, pero la moderación da error y ofrece Reintentar.
-
----
-
-## 7. Problemas ya resueltos (por si reaparecen)
+## 11. Problemas ya resueltos
 
 | Síntoma | Causa y solución |
 |---|---|
-| «No se pudo conectar con Ollama» | El servidor no estaba arrancado. Ejecutar `ollama serve` (la app de escritorio no basta) y revisar `OLLAMA_ORIGINS`. |
-| `ollama` no se reconoce en la terminal | No estaba en el PATH. Añadir `D:\Ollama` a la variable de usuario y abrir una terminal nueva. |
-| Mistral devuelve 402 | La clave era de una cuenta sin plan. Usar una clave válida en `.env.local` y en Vercel, y redesplegar. |
-| DeepSeek devuelve 504 o una respuesta vacía | Ver el apartado del prefill `<think></think>` en la sección 4. |
-| `chatCompletion is not a function` en dev | Módulo obsoleto en Turbopack. Reiniciar `npm run dev`. |
-| `git commit` falla por la identidad | El usuario hace sus propios commits y push. |
+| `npm` no se reconoce / scripts deshabilitados | Usar `npm.cmd`, o `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Turbopack «Can't resolve <dynamic>» con BoopFace | Importar `boopface/lite` |
+| Desbordamiento horizontal en móvil | Hijos de grid con `min-w-0` |
+| Avatar de DeepSeek vacío en escritorio | Faltaba `lg:items-stretch` en la columna (el marco medía 0) |
+| `wake` no hacía nada | Ver sección 6 |
+| «No se pudo conectar con Ollama» | `ollama serve` y revisar `OLLAMA_ORIGINS` |
+| DeepSeek 504 o vacío | Prefill `<think></think>` (sección 9) |
+| `chatCompletion is not a function` en dev | Reiniciar `npm run dev` |
 
----
-
-## 8. Pendiente
-
-1. **Commit y push**, que hace el usuario:
-   ```
-   git add -A
-   git commit -m "Card de debate: personalidades, navegación por turnos y moderadora DeepSeek"
-   git push
-   ```
-2. En Vercel, comprobar que `OPENAI_API_KEY` y `MISTRAL_API_KEY` están en **Production** y esperar a que termine el redespliegue.
-3. Arrancar `ollama serve` en el PC y probar https://ollama-vs-openai-five.vercel.app en Chrome o Edge con un debate completo.
-4. Entregar el enlace de Vercel.
-
-## 9. Normas de trabajo acordadas
+## 12. Normas de trabajo acordadas
 
 - Responder en español.
+- **Hacer solo lo que el usuario pide.** Proponer ideas antes de rediseñar; con dudas, modo plan.
 - No hacer commit ni push sin que el usuario lo pida.
 - No pedir ni mostrar claves de API, y no compartir datos personales del usuario.
-- Leer la documentación de `node_modules/next/dist/docs/` antes de usar APIs de Next.js.
-- Las reglas de react-hooks del lint prohíben llamar a `setState` directamente dentro de un efecto. Por eso el cursor de turnos es un valor derivado.
+- Leer `node_modules/next/dist/docs/` antes de usar APIs de Next.js.
+- Lint de react-hooks: nada de `setState` directo dentro de un efecto (sí dentro de callbacks
+  u observers). Por eso el cursor de turnos es un valor derivado.
+- Pruebas visuales: Playwright con el Chrome instalado
+  (`C:/Program Files/Google/Chrome/Application/chrome.exe`).
