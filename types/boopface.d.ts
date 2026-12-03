@@ -9,6 +9,7 @@ declare module "react" {
         BoopFace
       > & {
         size?: string
+        skin?: string
         view?: "2d" | "3d"
         color?: string
         "eye-color"?: string

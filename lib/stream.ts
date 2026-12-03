@@ -61,7 +61,31 @@ export async function* streamTurns(
  * DeepSeek modera: el NAVEGADOR llama al Ollama de este ordenador (un servidor
  * en Vercel no puede llegar a su localhost) y devuelve la síntesis.
  */
+/** Intentos de moderación si DeepSeek devuelve algo que no se puede leer. */
+const MODERATION_ATTEMPTS = 2
+
 export async function moderate(
+  pregunta: string,
+  perfiles: Perfiles,
+  turnos: Turno[],
+  signal: AbortSignal
+): Promise<Moderacion> {
+  // DeepSeek 8B a veces se sale del formato JSON: se le vuelve a pedir una vez
+  // antes de mostrar el error. Los fallos de conexión no se reintentan.
+  for (let intento = 1; ; intento++) {
+    try {
+      return await moderateOnce(pregunta, perfiles, turnos, signal)
+    } catch (err) {
+      if (!(err instanceof ConclusionIlegible) || intento >= MODERATION_ATTEMPTS)
+        throw err
+    }
+  }
+}
+
+/** La respuesta de DeepSeek llegó, pero no se pudo leer (422). */
+class ConclusionIlegible extends Error {}
+
+async function moderateOnce(
   pregunta: string,
   perfiles: Perfiles,
   turnos: Turno[],
@@ -143,6 +167,8 @@ async function validateModeration(
     )
   }
   const data = await res.json().catch(() => null)
+  if (res.status === 422)
+    throw new ConclusionIlegible(data?.error ?? "La conclusión de DeepSeek no se pudo leer.")
   if (!res.ok)
     throw new Error(data?.error ?? `Error ${res.status} al validar la conclusión.`)
   return data as Moderacion

@@ -4,7 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-boopface.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-boopface.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

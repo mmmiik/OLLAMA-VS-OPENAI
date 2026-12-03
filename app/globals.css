@@ -10,11 +10,11 @@
  * de su mismo tono. El color se reserva para las tres IAs.
  */
 :root {
-  --paper: #f6f4ef;
-  --ink: #111111;
-  --ink-soft: #3d3d3d;
-  --neu-light: #ffffff;
-  --neu-dark: #d6d1c4;
+  --paper: #e7e5df;
+  --ink: #0b0b0b;
+  --ink-soft: #2b2a27;
+  --neu-light: #f7f6f2;
+  --neu-dark: #c6c3bb;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -24,23 +24,25 @@
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--paper);
-  --secondary: #ebe7de;
+  --secondary: #dad7cf;
   --secondary-foreground: var(--ink);
-  --muted: #ebe7de;
-  --muted-foreground: #4a4a4a;
-  --accent: #ebe7de;
+  --muted: #dad7cf;
+  --muted-foreground: #2b2a27;
+  --accent: #dad7cf;
   --accent-foreground: var(--ink);
   --destructive: #b42318;
-  --border: #111111;
-  --input: #d6d1c4;
-  --ring: #111111;
+  --border: #0b0b0b;
+  --input: #c6c3bb;
+  --ring: #0b0b0b;
   --radius: 0.5rem;
 }
 
 @theme inline {
-  --font-sans: var(--font-serif);
-  --font-serif: var(--font-serif);
-  --font-display: var(--font-display);
+  /* Inter para todo lo que no es título; Newsreader para los títulos. */
+  --font-sans: var(--font-texto);
+  --font-serif: var(--font-texto);
+  --font-display: var(--font-texto);
+  --font-headline: var(--font-headline);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
@@ -89,32 +91,114 @@
 }
 
 /*
- * La hoja del periódico: grano de papel, bordes un poco más oscuros (como el
- * papel real, que amarillea por los cantos) y una sombra suave sobre la mesa.
+ * La hoja del periódico, de arriba abajo: luz en diagonal, bordes más oscuros,
+ * manchas grandes de papel viejo y grano fino de fibra.
  */
 @utility paper-sheet {
   background-color: var(--paper);
   background-image:
+    linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.22) 0%,
+      transparent 38%,
+      transparent 62%,
+      rgb(30 28 24 / 0.07) 100%
+    ),
     radial-gradient(
       ellipse at center,
-      transparent 62%,
-      rgb(140 115 70 / 0.1) 100%
+      transparent 52%,
+      rgb(55 53 48 / 0.24) 100%
     ),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.32  0 0 0 0 0.27  0 0 0 0 0.18  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.29  0 0 0 0 0.26  0 0 0 0.16 -0.03'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.24  0 0 0 0 0.23  0 0 0 0.14 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.55),
-    inset 0 0 70px rgb(120 95 50 / 0.09),
-    0 1px 2px rgb(60 45 20 / 0.18),
-    0 22px 50px -18px rgb(60 45 20 / 0.45);
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    inset 0 0 110px rgb(55 53 48 / 0.16),
+    0 1px 1px rgb(0 0 0 / 0.3),
+    0 4px 10px -2px rgb(0 0 0 / 0.25),
+    0 36px 80px -24px rgb(0 0 0 / 0.8);
+}
+
+/*
+ * Esquinas levantadas: dos sombras bajo los cantos inferiores, como una hoja
+ * que no está del todo plana sobre la mesa.
+ */
+@utility paper-curl {
+  position: absolute;
+  bottom: 14px;
+  width: 46%;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 18px 22px rgb(0 0 0 / 0.55);
+}
+
+/* Foto de prensa antigua: grano y viñeta. */
+@utility foto-grano {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at center, transparent 45%, rgb(20 20 20 / 0.28) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0.22 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  mix-blend-mode: multiply;
+}
+
+/*
+ * El Profeta: la foto «vive» dentro de su marco (deriva lenta) y lo que se
+ * imprime nuevo entra con un fundido suave. Nada se mueve con movimiento reducido.
+ */
+@utility foto-viva {
+  animation: foto-deriva 11s ease-in-out infinite alternate;
+  transform-origin: 50% 60%;
+}
+
+@utility ink-in {
+  animation: aparece 0.6s ease-out both;
+}
+
+@utility ink-in-lento {
+  animation: aparece 1.2s ease-out both;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes foto-deriva {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  35% {
+    transform: translate(2.5%, -1.5%) rotate(-1.2deg) scale(1.03);
+  }
+  70% {
+    transform: translate(-2%, 1%) rotate(0.8deg) scale(1.02);
+  }
+  100% {
+    transform: translate(1%, 2%) rotate(-0.4deg) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foto-viva,
+  .ink-in,
+  .ink-in-lento {
+    animation: none;
+  }
 }
 
 /* Hojas de debajo: asoman por los bordes para dar grosor al periódico. */
 @utility paper-under {
-  background-color: #eee9dd;
+  background-color: #d6d4cd;
   box-shadow:
-    inset 0 0 40px rgb(120 95 50 / 0.12),
-    0 1px 2px rgb(60 45 20 / 0.2),
-    0 12px 30px -14px rgb(60 45 20 / 0.4);
+    inset 0 0 40px rgb(55 53 48 / 0.18),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 14px 34px -14px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -122,7 +206,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-[#c9c2b3] text-foreground;
+    @apply bg-[#3a3936] text-foreground;
   }
   html {
     @apply font-serif;

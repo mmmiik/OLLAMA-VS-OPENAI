@@ -87,13 +87,32 @@ export function extraerJson(text: string): Record<string, unknown> | null {
  * El texto nunca se pierde: si el JSON está roto o no trae `texto`, se usa la
  * respuesta completa; si la expresión no es válida, se usa `idle`.
  */
-export function parseIntervencion(raw: string): { texto: string } & ExpresionValidada {
+export function parseIntervencion(
+  raw: string
+): { texto: string; titulo?: string } & ExpresionValidada {
   const data = extraerJson(raw)
   const texto =
     typeof data?.texto === "string" && data.texto.trim()
       ? data.texto.trim()
       : raw.trim()
-  return { texto, ...validarExpresion(data?.expresion) }
+  const titulo = limpiarTitulo(data?.titulo)
+  return { texto, ...(titulo && { titulo }), ...validarExpresion(data?.expresion) }
+}
+
+/**
+ * Titular del turno: sin comillas ni punto final y como mucho 4 palabras
+ * (se piden 1 o 2). Si no es texto o queda vacío, no hay titular.
+ */
+function limpiarTitulo(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined
+  const t = v
+    .replace(/["«»“”]/g, "")
+    .replace(/[.:;,]+$/, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 4)
+    .join(" ")
+  return t ? t.slice(0, 40) : undefined
 }
 
 /** Lista del catálogo para los prompts: `idle (Reposo), bored (Aburrido), …`. */

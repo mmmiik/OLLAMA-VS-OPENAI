@@ -3,12 +3,23 @@
 import type { BoopFace } from "boopface/lite"
 import { useEffect, useRef, useState } from "react"
 
+import { vestir } from "@/components/times/accesorios"
 import type { Expresion } from "@/lib/expresiones"
 import { IDENTIDAD, type Hablante } from "@/lib/mesa"
 
 /**
- * Avatar BoopFace de un modelo. Estilo común (cabeza 3D, ojos oscuros) y
- * rasgos propios de IDENTIDAD (color y forma de la cabeza).
+ * BoopFace completo (con skins), copiado a public/ por scripts/copy-boopface.mjs.
+ * Se carga sin pasar por Turbopack, que no sabe empaquetar el import() dinámico
+ * con el que BoopFace descarga el código de las skins.
+ */
+const BOOPFACE_URL = "/vendor/boopface/boopface.js"
+
+/** Skin «Patterns · Halftone»: la trama de puntos de una foto de periódico. */
+const SKIN_TRAMA = "1715"
+
+/**
+ * Avatar BoopFace de un modelo. Estilo común (cabeza 3D con la skin de trama
+ * de imprenta) y rasgos propios de IDENTIDAD (tono y forma de la cabeza).
  *
  * Reproduce `expresion` con `avatar.play()` cada vez que cambia `playKey`
  * (el número del turno visible), así que vuelve a reproducirse al avanzar,
@@ -35,15 +46,13 @@ export function BoopAvatar({
   const asleepRef = useRef(false)
   const [ready, setReady] = useState(false)
   const [size, setSize] = useState(0)
-  const { color, redondez } = IDENTIDAD[hablante]
+  const { color, redondez, filtro } = IDENTIDAD[hablante]
 
   // BoopFace registra un Web Component y usa `window`: solo en el navegador.
-  // Build «lite»: todas las expresiones y la vista 3D, sin skins (la versión
-  // completa carga las skins con URLs dinámicas que Turbopack no empaqueta;
-  // la identidad de cada modelo va por color y forma de cabeza).
   useEffect(() => {
     let alive = true
-    import("boopface/lite").then(() => {
+    const url = BOOPFACE_URL
+    import(/* webpackIgnore: true */ url).then(() => {
       if (alive) setReady(true)
     })
     return () => {
@@ -69,6 +78,25 @@ export function BoopAvatar({
     face.setView("3d")
     face.setHeadRoundness(redondez)
   }, [ready, size, redondez])
+
+  // Accesorio (chistera, monóculo o pajarita). Si BoopFace reconstruye la
+  // cabeza y lo quita, se vuelve a poner: el observador lo ve al momento y la
+  // comprobación periódica cubre las capas 3D (un shadow DOM anidado que el
+  // observador no alcanza).
+  useEffect(() => {
+    const face = faceRef.current
+    const root = face?.shadowRoot
+    if (!ready || !face || !root || !size) return
+    const poner = () => vestir(face, hablante)
+    poner()
+    const mo = new MutationObserver(poner)
+    mo.observe(root, { childList: true, subtree: true })
+    const id = setInterval(poner, 800)
+    return () => {
+      mo.disconnect()
+      clearInterval(id)
+    }
+  }, [ready, size, hablante])
 
   // Expresión del turno visible.
   useEffect(() => {
@@ -103,11 +131,17 @@ export function BoopAvatar({
   }, [ready, size, expresion, playKey])
 
   return (
-    <div ref={boxRef} aria-hidden className="flex w-full justify-center">
+    <div
+      ref={boxRef}
+      aria-hidden
+      className="flex w-full justify-center"
+      style={{ filter: filtro }}
+    >
       {size > 0 && (
         <boop-face
           ref={faceRef}
           size={String(size)}
+          skin={SKIN_TRAMA}
           color={color}
           eye-color="#141414"
           auto-sleep="0"

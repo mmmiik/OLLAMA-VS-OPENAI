@@ -32,6 +32,11 @@ export type Identidad = {
   tinta: string
   /** Redondez de la cabeza en BoopFace: 0 cuadrada, 50 por defecto, 100 redonda. */
   redondez: number
+  /**
+   * Filtro CSS que vira la skin de trama (rosa de serie) al color del modelo:
+   * todos comparten la misma textura de papel impreso y cada uno su tono.
+   */
+  filtro: string
 }
 
 export const IDENTIDAD: Record<Hablante, Identidad> = {
@@ -39,22 +44,25 @@ export const IDENTIDAD: Record<Hablante, Identidad> = {
     nombre: "OpenAI",
     rol: "Participante",
     color: "#f5a524",
-    tinta: "#9a5b00",
+    tinta: "#844d00",
     redondez: 100,
+    filtro: "hue-rotate(62deg) saturate(1.35)",
   },
   mistral: {
     nombre: "Mistral",
     rol: "Participante",
     color: "#3ba7f0",
-    tinta: "#0a5d99",
+    tinta: "#09558c",
     redondez: 0,
+    filtro: "hue-rotate(222deg)",
   },
   deepseek: {
     nombre: "DeepSeek",
     rol: "Moderadora",
     color: "#22b884",
-    tinta: "#08704c",
+    tinta: "#06633f",
     redondez: 50,
+    filtro: "hue-rotate(175deg)",
   },
 }
 
@@ -84,6 +92,11 @@ export type Turno = {
   expresion: Expresion
   /** Lo que propuso el modelo cuando no era válido (o null si no envió nada). */
   expresion_recibida?: string | null
+  /**
+   * Una o dos palabras que resumen el argumento (las elige el propio modelo).
+   * Es el titular del turno en el índice; puede faltar.
+   */
+  titulo?: string
   /** Versión concreta del modelo, p. ej. "mistral-small-latest". */
   version: string
 }

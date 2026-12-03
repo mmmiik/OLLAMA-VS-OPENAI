@@ -1,18 +1,26 @@
-import { Merriweather, Oswald } from "next/font/google"
+import { Inter, Newsreader } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
-/** Titulares y cabecera, como en la portada de referencia. */
-const display = Oswald({ subsets: ["latin"], variable: "--font-display" })
-
-/** Texto de los artículos. */
-const serif = Merriweather({
+/**
+ * Títulos (cabecera, titulares, índice, letra capital): Newsreader, serif de
+ * periódico. Variable con tamaño óptico (`opsz`): se ajusta sola a cada tamaño.
+ */
+const headline = Newsreader({
   subsets: ["latin"],
-  weight: ["300", "400", "700", "900"],
   style: ["normal", "italic"],
-  variable: "--font-serif",
+  axes: ["opsz"],
+  variable: "--font-headline",
+})
+
+/** Todo lo que no es título: texto, etiquetas, botones y pies (Inter). */
+const texto = Inter({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-texto",
 })
 
 export const metadata = {
@@ -30,7 +38,7 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={cn("antialiased", display.variable, serif.variable)}
+      className={cn("antialiased", headline.variable, texto.variable)}
     >
       <body>
         <ThemeProvider forcedTheme="light">{children}</ThemeProvider>

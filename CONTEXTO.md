@@ -5,14 +5,18 @@ Resume en qué punto está, por qué se tomaron las decisiones y qué falta. El 
 documentación de entrega; este archivo es la memoria de trabajo.
 
 > **Para la sesión de IA que lea esto:** cuando el usuario pida que le leas la información o
-> que le digas qué quería hacer, empieza por la sección **0. LO SIGUIENTE**, y dile
-> explícitamente que **lo importante a continuación es seguir trabajando la estética del sitio**.
+> que le digas qué quería hacer, empieza por la sección **0. LO SIGUIENTE**. A 3 dic 2026 el
+> proyecto está **terminado**: solo queda que el usuario haga commit, push y compruebe Vercel.
 
 ---
 
 ## 0. LO SIGUIENTE (prioridad del usuario, 3 dic 2026)
 
-**Lo importante a continuación es seguir trabajando la estética del sitio.** Lo que quiere el
+**Estado a 3 dic 2026: el proyecto está terminado** (estética, fase 3 y fase 5 hechas). Solo
+falta que el usuario haga commit y push y compruebe Vercel. Lo de abajo es el historial de lo
+que pidió.
+
+**Lo importante a continuación era seguir trabajando la estética del sitio.** Lo que quiere el
 usuario, con sus palabras resumidas:
 
 1. **Todo un poco más oscuro.** Ahora el papel es muy claro (`#f6f4ef`) y el fondo es un velo
@@ -22,18 +26,102 @@ usuario, con sus palabras resumidas:
    bastante «interfaz web» (franja superior con botones, nav de secciones, textos de ayuda,
    rejilla «Las intervenciones», bloque «Opinión», columna de índice…). La idea es que parezca
    un periódico de verdad, donde casi todo el contenido son las IAs y su debate.
-3. **Que todo se mueva como los diarios de Harry Potter** (El Profeta): fotos que se mueven
+3. *(Hecho, ver más abajo.)* **Que todo se mueva como los diarios de Harry Potter** (El Profeta): fotos que se mueven
    dentro de su marco, titulares y texto que aparecen como tinta, elementos «vivos» en la
    página. Respetando `prefers-reduced-motion`.
 4. **En general, más detalle:** acabados de periódico real (texturas, filetes, ornamentos,
    tipografía más cuidada, pies de foto, columnas de texto, etc.).
 
+**Hecho el 3 dic 2026 (puntos 1, 2 y 4):** papel tostado `#e8dfcb`, velo y fondo oscuros,
+sombras profundas; tintas de las IAs oscurecidas para mantener contraste AA. Cabecera con
+«orejas» (lema a la izquierda y la edición especial a la derecha) y línea de fecha entre
+filetes dobles, sin menú ni circulitos. El índice es un sumario sobrio («En esta edición», con
+huecos «por imprimir»). La columna de DeepSeek es solo foto, pie, estado y un breve. Se
+eliminaron «Las intervenciones» (`interventions-grid.tsx`, `section-title.tsx`) y el bloque
+negro de «Opinión»: ahora es un **editorial** a dos columnas que solo aparece cuando hay
+conclusión. Texto justificado con guiones (solo desde `sm`). **Queda el punto 3 (movimiento
+estilo El Profeta)**, que el usuario aplazó; las fotos reales también se probarán más adelante.
+
+**Rediseño de la portada (3 dic 2026, según un esquema del usuario):**
+- **Izquierda:** índice numerado (1, 2, 3…) de lo que se habla; al pulsar, el chat salta a ese turno.
+- **Centro:** la pregunta como titular y el **chat** OpenAI ↔ Mistral, maquetado como la
+  transcripción de una entrevista (OpenAI a la izquierda y Mistral a la derecha con un filete
+  de su color, DeepSeek al centro en la edición especial). Controles fijos al pie.
+- **Derecha:** «En la mesa», las **3 fotos de prensa** (OpenAI, Mistral y DeepSeek). Cada avatar
+  muestra el gesto de **su última intervención** hasta el turno visible, y DeepSeek el de su
+  conclusión. En escritorio las columnas laterales son `sticky`; en móvil las fotos forman una
+  tira fija arriba.
+- **Papel gris de prensa** `#e7e5df` (el usuario **no quiere amarillos**). Fondo menos oscuro y
+  con menos blur (`1.5px`), para que se intuya el texto del vídeo.
+- **Avatares con la skin «Patterns · Halftone» (1715)**, la trama de una foto de periódico,
+  virada con `filter: hue-rotate()` al color de cada IA (`IDENTIDAD.filtro`). Ver sección 6.
+
+**Conversación «viva» (3 dic 2026, petición del usuario):**
+- **Índice con titulares:** cada modelo devuelve también `"titulo"` (1–2 palabras que resumen
+  su argumento, p. ej. «Criterios claros»); `parseIntervencion` lo limpia y el servidor lo añade
+  al turno (`Turno.titulo?`). Si falta (p. ej. edición especial), se muestra el nombre del gesto.
+  **El usuario no quiere que el índice repita el texto del párrafo.**
+- **Reproducción automática desde el principio:** al imprimir (y en la edición especial) la
+  conversación arranca sola. Cada turno se escribe letra a letra (`Typewriter`, 55 car/s) y,
+  al terminar, pausa de 1,4 s y el siguiente. Si aún no ha llegado del servidor, «Mistral está
+  pensando…» y su avatar hace `think`. El chat y el índice solo muestran lo ya «dicho»
+  (`alcance`); lo ya escrito no se vuelve a animar (`escrito`). El editorial, el estado y la
+  animación de espera de DeepSeek no aparecen hasta que la conversación termina de verse.
+  Con movimiento reducido el texto sale entero y la pausa depende de su longitud.
+
+**Textura y movimiento «El Profeta» (3 dic 2026):** todo en `app/globals.css`.
+- `paper-sheet`: luz en diagonal, bordes más oscuros, manchas grandes (ruido de baja
+  frecuencia), grano fino y sombra profunda. `paper-curl`: sombras de esquinas levantadas.
+- `foto-viva` (el avatar se mece dentro del marco) + `foto-grano` (grano y viñeta fijos).
+  `ink-in` / `ink-in-lento`: solo un fundido de opacidad al aparecer algo nuevo.
+- **El usuario lo RECHAZÓ (no volver a ponerlo):** pliegue horizontal en mitad de la página,
+  desenfoques (blur) al aparecer, brillo animado en la cabecera, parpadeo de las fotos y
+  `text-shadow` de tinta. Quiere realismo y movimiento del periódico, no «probar efectos».
+- **Scroll:** nunca arrastrar al lector mientras se escribe. Solo se lleva a la vista el turno
+  nuevo si el anterior estaba a la vista (o si navega con botones/índice).
+- Tinta más negra (`--ink: #0b0b0b`) y texto del chat a 16,5 px, sin atenuar los turnos
+  inactivos: el usuario pidió «más contundencia y negro en la letra».
+- Las cajas del chat tienen margen interior en los cuatro lados (`px-5 py-4`).
+- **Tipografía (elegida por el usuario):** **Newsreader** (`font-headline`, `--font-headline`)
+  para los títulos: cabecera, titular, editorial, titulares y números del índice y letra
+  capital. **Inter** para todo lo demás (texto, etiquetas, botones, pies): `font-display`,
+  `font-serif` y `font-sans` apuntan a `--font-texto`. Cabecera «The Machine Times» en caja
+  alta y baja, **peso 600, `letter-spacing: -0.04em`, 5,3em** (valores del usuario), en una
+  línea (`min(5.3em, 9vw)`, en `lg` `min(5.3em, 5.8vw)`); las orejas solo desde `lg`. Titular
+  `clamp(2.4rem, 5.2vw, 4.25rem)`. Texto del chat en Inter 16 px, interlineado 1,7, alineado
+  a la izquierda (justificado queda mal en palo seco). Sustituyen a Playfair, Oswald y
+  Merriweather.
+
+**Accesorios de los avatares (3 dic 2026):** chistera (OpenAI, sin antena), monóculo con
+cadenita (Mistral) y bigote de manillar + pajarita (DeepSeek), en negro y grises. La chistera
+(rehecha a petición del usuario) tiene copa acampanada, tapa, cinta, ala curvada y brillo. `components/times/accesorios.ts`
+(`vestir()`): BoopFace no tiene accesorios, así que se inyecta SVG en su shadow DOM. En vista
+3D la cabeza son capas dentro de `.view-3d` (otro shadow DOM): chistera, bigote y pajarita en
+`.layer.face svg` (coordenadas 240×240) y el monóculo en `#eye1-rightEye` de la capa del ojo
+(centro del ojo en 0,0). **Las capas `.layer.face` y la del ojo tienen `overflow: hidden`:**
+hay que quitarlo o el sombrero y el monóculo salen cortados (por eso la primera chistera se
+veía chata). Los marcos de foto tienen más margen arriba (`pt-4 lg:pt-6`) para que quepa la
+chistera, que va ladeada sobre el lado derecho de la cabeza. También se ponen en la
+vista plana (`#headMotion` / `#rightEye`). `boop-avatar.tsx` los repone con un
+`MutationObserver` + comprobación cada 800 ms (BoopFace reconstruye las capas).
+
+**Lectura de la conversación (3 dic 2026, petición del usuario):**
+- **Antes de cada turno, quien va a hablar «está pensando»** (bocadillo con tres puntos que
+  laten y gesto `think` en su foto) durante 1,3–3 s, aunque la respuesta ya haya llegado:
+  así no parece grabado. Si aún no ha llegado del servidor, sigue pensando hasta que llega.
+- **El avance se cuenta por número de turno** (`cursorN`, `alcanceN`, `escritoN` en
+  `the-machine-times.tsx`), no por posición: filtrar por OpenAI/Mistral pausa y muestra solo
+  lo ya dicho de esa IA; al volver a «Todos» no aparece nada de golpe y la conversación sigue.
+- **Controles en estilo periódico:** una línea de texto entre filetes encima de la conversación
+  («Ver: Todos · OpenAI · Mistral» y «‹ Anterior 1/6 Siguiente › | Pausar»), sin franja gris,
+  sin pastillas ni botones en relieve y sin ser `sticky`. **El usuario rechazó la barra gris.**
+
 Recordatorio de cómo trabaja el usuario: **hacer solo lo que pide**, proponer ideas de diseño
 antes de cambiar mucho y, si hay dudas, entrar en modo plan y preguntar. No rehacer el diseño
 por iniciativa propia (ya pasó una vez y lo rechazó).
 
-Después (o en paralelo, si el usuario lo pide) queda **la fase 3**: conectar el debate real
-(ver sección 7).
+**Fase 3 hecha (3 dic 2026):** el debate real está conectado (`hooks/use-debate.ts`), ver
+sección 7. Probado con los tres modelos reales en el PC del aula.
 
 ---
 
@@ -77,17 +165,16 @@ Después (o en paralelo, si el usuario lo pide) queda **la fase 3**: conectar el
   `media/img/d519730d1fef5d2cfca9fcbd64657413.jpg` (The Fox Newspaper), con toques
   neumórficos sutiles. Cabecera: **THE MACHINE TIMES**. La inspiración original del usuario
   eran **los diarios de Harry Potter**.
-- **Portada en tres columnas:** izquierda = índice de turnos; centro = foto grande con
-  **OpenAI y Mistral cara a cara**, la pregunta como titular, el artículo y los controles;
-  derecha = **DeepSeek Moderadora**.
+- **Portada en tres columnas** (rediseño del 3 dic, ver sección 0): índice · chat · fotos de
+  los tres participantes.
 - **Configuración en la propia portada:** el titular es un campo hundido; la personalidad se
-  elige bajo cada foto.
+  elige bajo la foto de cada participante.
 - **Botón «Edición especial · 28 expresiones»** donde la referencia tiene SUBSCRIBE.
 - La expresión de DeepSeek se valida en el servidor con **`/api/moderacion`**.
 - **Blanco y negro; el color solo lo llevan las IAs** (OpenAI ámbar `#f5a524`, Mistral azul
   `#3ba7f0`, DeepSeek verde `#22b884`).
-- Secciones bajo la portada: **LAS INTERVENCIONES** (rejilla) y **OPINIÓN** (bloque negro).
-  *(Ojo: el usuario ahora quiere menos apartados; ver sección 0.)*
+- Bajo la portada solo queda el **Editorial** de DeepSeek (antes había «Las intervenciones» y
+  un bloque negro de «Opinión»; se quitaron por recargar la página).
 - **Fondo:** vídeo de páginas de libro (`public/video/fondo.webm` / `.mp4`), a pantalla
   completa, fijo, con blur, en bucle de ida y vuelta a 0,75×. Encima, un velo del tono del
   papel para bajar el contraste. El periódico tiene grano, sombra en los bordes y dos hojas
@@ -139,13 +226,13 @@ type Turno = {
 |---|---|
 | `app/page.tsx` | Vídeo fijo con blur + velo + hojas de debajo + la hoja del periódico |
 | `app/globals.css` | Tokens de papel (`--paper`, `--ink`…), utilidades `neu-raised`, `neu-pressed`, `neu-inset`, `paper-sheet`, `paper-under` |
-| `app/layout.tsx` | Oswald (`--font-display`) + Merriweather (`--font-serif`), tema claro forzado |
+| `app/layout.tsx` | Newsreader (`--font-headline`, títulos) + Inter (`--font-texto`, el resto), tema claro forzado |
 | `components/times/the-machine-times.tsx` | Contenedor con todo el estado (pregunta, perfiles, fase, edición especial, turnos, filtro, cursor, reproducción) |
-| `components/times/masthead.tsx` | Franja superior, título y menú de secciones |
-| `components/times/lead-story.tsx` | Foto con los 2 avatares, titular/campo, artículo, firma y controles |
-| `components/times/turn-index.tsx` | Índice de turnos (columna izquierda / tira en móvil) |
-| `components/times/moderator-column.tsx` | DeepSeek Moderadora (columna derecha) |
-| `components/times/interventions-grid.tsx`, `opinion.tsx`, `section-title.tsx` | Secciones bajo la portada |
+| `components/times/masthead.tsx` | Orejas (lema y edición especial), título y línea de fecha |
+| `components/times/debate-chat.tsx` | Titular/campo de la pregunta, el chat (transcripción) y los controles |
+| `components/times/turn-index.tsx` | Índice numerado de turnos (columna izquierda / tira en móvil) |
+| `components/times/participants.tsx` | «En la mesa»: las 3 fotos, estado, gesto y selector de personalidad |
+| `components/times/opinion.tsx` | Editorial de la moderadora (cuestión abierta, acuerdos y desacuerdos) |
 | `components/times/boop-avatar.tsx` | Envoltorio de `<boop-face>`: import dinámico, tamaño, 3D, redondez y `play()` del turno visible |
 | `components/times/typewriter.tsx` | Texto que se escribe solo (entero con movimiento reducido y para lectores de pantalla) |
 | `components/times/ui.ts` | Clases compartidas (`FOCUS`, `BTN`, `PILL`, `KICKER`, `META`) |
@@ -161,8 +248,13 @@ type Turno = {
 
 ## 6. BoopFace: lo que hay que saber
 
-- Usar **`import("boopface/lite")`**. La versión completa carga skins con URLs dinámicas que
-  Turbopack no empaqueta («Can't resolve <dynamic>»). La lite tiene todas las expresiones y 3D.
+- **Versión completa con skins, fuera de Turbopack.** `scripts/copy-boopface.mjs` (en
+  `predev` y `prebuild`) copia `node_modules/boopface` a `public/vendor/boopface/` (ignorado en
+  git y en eslint), y `boop-avatar.tsx` lo carga con `import(/* webpackIgnore: true */ url)`.
+  Importarlo normal falla («Can't resolve <dynamic>») porque las skins se descargan con URLs
+  dinámicas. Los tipos siguen saliendo de `boopface/lite`.
+- Skin **1715 «Patterns · Halftone»**: color fijo rosa y ojos fijos (`eyeColor: false`); el tono
+  de cada IA se consigue con `IDENTIDAD[h].filtro` (`hue-rotate`) en el contenedor.
 - Web Component `<boop-face size color eye-color auto-sleep petting>`. Métodos: `play(id)`,
   `reset()`, `setView("3d")`, `setHeadRoundness(0–100)`, `sleep()`, `wake()`.
 - Eventos: `action-state` (`detail.action`, `phase`, `source`) y `face-state`. Las variantes
@@ -175,17 +267,32 @@ type Turno = {
 ## 7. Pendiente
 
 1. **Estética (lo siguiente, ver sección 0).**
-2. **Fase 3 — conectar el debate real:**
-   - Crear `hooks/use-debate.ts` con la lógica antigua: fases `idle | debating | moderating |
-     done | error`, cursor derivado `number | "end"`, filtro, reproducción cada 5 s, reintento
-     por fase, detener/abortar, usando `streamTurns` y `moderate`.
-   - Sustituir `imprimir()` de `the-machine-times.tsx`, que ahora carga `lib/muestra.ts`.
-   - Estados de la moderadora (p. ej. `waiting-*` en su avatar mientras modera), errores y
-     estado visibles, y desactivar «Edición especial» mientras se genera.
-3. **Fase 5:** repaso de móvil y movimiento reducido, `npm.cmd run build`, actualizar README.
-4. **Vídeo de fondo:** `public/video/fondo.*` sale de una vista previa de Artlist **con marca de
-   agua**. Hay que sustituirlo por el archivo con licencia antes de entregar. El original está
-   en `media/vid/` (7,5 MB; no hace falta subirlo).
+2. **Fase 3 — HECHA.** `hooks/use-debate.ts`: fases `idle | debating | moderating | done |
+   error`, `streamTurns` + `moderate`, reintento por fase (si falla la moderación se conservan
+   los turnos y solo se repite la moderación), detener (se queda lo recibido). En
+   `the-machine-times.tsx`: cursor `number | "end"` (sigue al último turno mientras llegan),
+   la reproducción espera si siguen llegando, «Edición especial» desactivada mientras se genera
+   y, al salir de ella, se vuelve al debate. DeepSeek hace `waiting-wave` mientras modera.
+   - Probado en Chrome: sin claves → error 500 visible con «Reintentar el debate»; turnos
+     simulados + Ollama simulado → editorial; Ollama caído → «Reintentar la moderación» con los
+     6 turnos conservados; detener → «Edición detenida»; **turnos simulados + DeepSeek real** en
+     el PC del aula → conclusión validada en 54 s (primera carga del modelo).
+   - **Probado con todo real** (OpenAI + Mistral + DeepSeek local): 6 turnos en ~16 s y
+     editorial en ~50 s; cada avatar reproduce su expresión (p. ej. OpenAI `think`, Mistral
+     `wary`/`refuse`, DeepSeek `waiting` → `ponder`). Sin errores de consola.
+   - Arreglado: DeepSeek a veces devuelve un desacuerdo como objeto `{"OpenAI": "…",
+     "Mistral": "…"}` y salía «[object Object]». `parseSynthesis` lo convierte en «OpenAI: …;
+     Mistral: …» y el prompt pide frases de texto.
+   - `lib/muestra.ts` ya solo aporta `MUESTRA_PREGUNTA` y `MUESTRA_PERFILES`.
+3. **Fase 5 — HECHA (3 dic 2026):** `npm.cmd run build` sin errores (incluye `prebuild` que
+   copia BoopFace) y build de producción probada en Chrome; repaso a 375 px con movimiento
+   reducido hasta el editorial (sin animaciones, sin scroll horizontal); README actualizado;
+   `lib/muestra.ts` reducido a la pregunta de ejemplo y las personalidades por defecto.
+   Arreglado en el repaso: la foto de DeepSeek decía «Conclusión lista» antes de que la
+   conversación terminara de verse.
+4. **Vídeo de fondo:** `public/video/fondo.*` es una vista previa de Artlist **con marca de
+   agua**. **El usuario decidió dejarlo así:** es una actividad de clase, sin publicar ni
+   lucrarse. No insistir en cambiarlo.
 5. Commit, push y comprobar Vercel: **los hace el usuario.**
 
 ## 8. Verificación hecha
@@ -206,6 +313,9 @@ type Turno = {
   `ollama list`.
 - `OLLAMA_ORIGINS=https://ollama-vs-openai-five.vercel.app,http://localhost:3000` (variable de
   usuario). Reiniciar `ollama serve` tras cambiarla.
+- **PC del aula:** `D:\Ollama\ollama.exe`, modelo ya descargado en `D:\Ollama\Models`, pero
+  **sin** `OLLAMA_MODELS` ni `OLLAMA_ORIGINS` como variables de usuario. Arrancarlo así
+  (PowerShell): `$env:OLLAMA_MODELS="D:\Ollama\Models"; $env:OLLAMA_ORIGINS="https://ollama-vs-openai-five.vercel.app,http://localhost:3000"; & "D:\Ollama\ollama.exe" serve`
 - En el PC original: ejecutable en `D:\Ollama\ollama.exe`, modelos en `D:\Ollama\Models`
   (`OLLAMA_MODELS`), GPU NVIDIA T1000 8 GB (~23 tokens/s).
 - **Truco con DeepSeek:** Ollama 0.40.19 ignora `think: false`. Se añade un prefill
@@ -230,13 +340,14 @@ type Turno = {
 | Síntoma | Causa y solución |
 |---|---|
 | `npm` no se reconoce / scripts deshabilitados | Usar `npm.cmd`, o `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| Turbopack «Can't resolve <dynamic>» con BoopFace | Importar `boopface/lite` |
+| Turbopack «Can't resolve <dynamic>» con BoopFace | Cargarlo desde `public/vendor` sin empaquetar (sección 6) |
 | Desbordamiento horizontal en móvil | Hijos de grid con `min-w-0` |
 | Avatar de DeepSeek vacío en escritorio | Faltaba `lg:items-stretch` en la columna (el marco medía 0) |
 | `wake` no hacía nada | Ver sección 6 |
 | «No se pudo conectar con Ollama» | `ollama serve` y revisar `OLLAMA_ORIGINS` |
 | DeepSeek 504 o vacío | Prefill `<think></think>` (sección 9) |
 | `chatCompletion is not a function` en dev | Reiniciar `npm run dev` |
+| «La síntesis de DeepSeek no es un JSON válido» (de vez en cuando) | **No es el timeout** (ese da «no terminó en 180 s»). DeepSeek 8B a veces se sale del formato. `lib/json-tolerante.ts` repara comillas sin escapar, comas de más, comillas tipográficas, bloques ```json y saltos de línea; el prompt pide citar con «»; y `moderate()` reintenta una vez sola si la respuesta es ilegible (422). En 14 pruebas reales no falló ninguna. |
 
 ## 12. Normas de trabajo acordadas
 

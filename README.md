@@ -1,8 +1,9 @@
 # The Machine Times · Mesa de debate IA con avatares BoopFace
 
 Dos IAs debaten una pregunta en **3 rondas (6 intervenciones)** y una tercera las modera. La
-interfaz es un periódico, *The Machine Times*: la pregunta es el titular, las IAs son las
-«fotos» de portada y la conclusión de la moderadora es la sección de Opinión.
+interfaz es un periódico «vivo», *The Machine Times*, al estilo de los diarios de Harry Potter:
+la pregunta es el titular, la conversación se va escribiendo sola en la portada, las tres IAs
+son las fotos de prensa (que se mueven) y la conclusión de la moderadora es el editorial.
 
 Cada IA tiene un **avatar [BoopFace](https://www.npmjs.com/package/boopface)**. En cada
 intervención el modelo elige **qué expresión** pone su avatar, el servidor la valida y la
@@ -10,31 +11,47 @@ interfaz la reproduce en el avatar correcto al avanzar o retroceder por el debat
 
 | Papel | Modelo | Dónde se ejecuta | Avatar |
 | --- | --- | --- | --- |
-| Participante | **OpenAI** (`gpt-4.1-mini`) | Servidor → API de OpenAI | Ámbar, cabeza redonda |
-| Participante | **Mistral** (`mistral-small-latest`) | Servidor → API de Mistral | Azul, cabeza cuadrada |
-| Moderadora | **DeepSeek** (`deepseek-r1:8b` vía Ollama) | Tu ordenador (el navegador llama a tu Ollama) | Verde, cabeza intermedia, etiqueta «Moderadora» |
+| Participante | **OpenAI** (`gpt-4.1-mini`) | Servidor → API de OpenAI | Trama ámbar, cabeza redonda |
+| Participante | **Mistral** (`mistral-small-latest`) | Servidor → API de Mistral | Trama azul, cabeza cuadrada |
+| Moderadora | **DeepSeek** (`deepseek-r1:8b` vía Ollama) | Tu ordenador (el navegador llama a tu Ollama) | Trama verde, cabeza intermedia, etiqueta «Moderadora» |
 
-Stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, BoopFace 0.9 (`boopface/lite`).
+Stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, BoopFace 0.9 (versión completa, con
+skins).
 
 ## Entrega 0614: avatares y expresiones
 
 ### Identidad de los avatares
-Los tres comparten **un estilo común**: vista 3D, ojos oscuros iguales y el mismo marco de
-«foto de prensa» hundido. Cada uno tiene **rasgos propios**: el color de su modelo y la forma
-de la cabeza (`setHeadRoundness`: 100 OpenAI, 0 Mistral, 50 DeepSeek). El nombre aparece
-siempre junto al avatar, y DeepSeek lleva además la etiqueta **Moderadora**. La configuración
-está en [lib/mesa.ts](lib/mesa.ts) (`IDENTIDAD`).
+Los tres comparten **un estilo común**: vista 3D, la skin **«Patterns · Halftone»** de BoopFace
+(la trama de puntos de una foto de periódico impreso) y el mismo marco de foto de prensa, con
+grano y viñeta. Cada uno tiene **rasgos propios**: el tono de su modelo (la skin, rosa de serie,
+se vira con `filter: hue-rotate()` a ámbar, azul o verde) y la forma de la cabeza
+(`setHeadRoundness`: 100 OpenAI, 0 Mistral, 50 DeepSeek). El nombre aparece siempre junto al
+avatar, y DeepSeek lleva además la etiqueta **Moderadora**. La configuración está en
+[lib/mesa.ts](lib/mesa.ts) (`IDENTIDAD`).
+
+Cada uno lleva además **un accesorio**: OpenAI una chistera, Mistral un monóculo y DeepSeek un
+bigote y una pajarita. BoopFace no tiene accesorios, así que [accesorios.ts](components/times/accesorios.ts)
+los dibuja en SVG dentro de las propias capas de la cabeza y del ojo del avatar, y por eso los
+siguen al girar, botar y gesticular.
+
+Las skins se cargan con `import()` de URLs dinámicas que Turbopack no sabe empaquetar. Por eso
+[scripts/copy-boopface.mjs](scripts/copy-boopface.mjs) copia BoopFace a `public/vendor/`
+antes de `dev` y de `build` (`predev` / `prebuild`), y
+[boop-avatar.tsx](components/times/boop-avatar.tsx) lo carga desde ahí sin empaquetar
+(`import(/* webpackIgnore: true */ url)`). La copia no se sube a git.
 
 ### Cada modelo elige su expresión
 Los participantes responden **solo con JSON** (`response_format: json_object`):
 
 ```json
-{ "texto": "Lo que dice en su turno…", "expresion": "wary" }
+{ "texto": "Lo que dice en su turno…", "titulo": "Criterios claros", "expresion": "wary" }
 ```
 
 El *system prompt* ([lib/personalities.ts](lib/personalities.ts)) incluye el catálogo de 28
 expresiones y una guía de cuándo usar cada una, con matices por personalidad (la escéptica
-tiende a `wary`, `inspect`, `refuse` y usa `affirm` ante una evidencia convincente).
+tiende a `wary`, `inspect`, `refuse` y usa `affirm` ante una evidencia convincente). Además,
+cada modelo resume su argumento en **una o dos palabras** (`titulo`), que es el titular de ese
+turno en el índice de la portada. Si falta, el índice muestra el nombre del gesto.
 
 ### Validación en el servidor
 [lib/expresiones.ts](lib/expresiones.ts) contiene el catálogo (`EXPRESIONES`) y la validación:
@@ -55,17 +72,25 @@ La expresión de DeepSeek se valida igual: el navegador recibe su respuesta de O
 envía a [`POST /api/moderacion`](app/api/moderacion/route.ts), que la valida en el servidor.
 
 ### Reproducción
+La conversación **se reproduce sola desde el principio**: cada turno se escribe letra a letra
+y, al terminar, empieza el siguiente. **Antes de cada turno, quien va a hablar «está
+pensando…»**: un bocadillo con tres puntos que laten y su avatar con el gesto `think`, durante
+1,3–3 s aunque la respuesta ya haya llegado (así no parece grabado). Si aún no ha llegado del
+servidor, sigue pensando hasta que llega.
+
 [components/times/boop-avatar.tsx](components/times/boop-avatar.tsx) llama a
 `avatar.play(turno.expresion)` en el avatar de `turno.modelo` cada vez que cambia el turno
-visible: al avanzar, al retroceder, al filtrar o al pulsar un turno en el índice o en la
-rejilla. `wake` solo funciona si el avatar está dormido del todo, así que si hace falta
-primero se duerme y luego despierta; después de `sleep` se reinicia antes de la siguiente
-expresión.
+visible: al avanzar (solo o con los botones), al retroceder, al filtrar o al pulsar un turno
+en el índice. Cada avatar mantiene el gesto de **su última intervención**; el de DeepSeek
+espera en bucle (`waiting-wave`) mientras modera y después muestra el gesto de su conclusión.
+`wake` solo funciona si el avatar está dormido del todo, así que si hace falta primero se
+duerme y luego despierta; después de `sleep` se reinicia antes de la siguiente expresión.
 
 ### Edición especial: prueba de las 28 expresiones
-El botón **«Edición especial · 28 expresiones»** de la cabecera carga 29 turnos de ejemplo
-([lib/edicion-especial.ts](lib/edicion-especial.ts)) en **la misma portada y con la misma
-lógica de reproducción** que el debate real:
+El botón **«Edición especial · 28 expresiones»** (la «oreja» derecha de la cabecera) carga 29
+turnos de ejemplo ([lib/edicion-especial.ts](lib/edicion-especial.ts)) en **la misma portada y
+con la misma lógica de reproducción** que el debate real. Se desactiva mientras se genera un
+debate, y al salir se vuelve al debate que hubiera.
 
 - 28 turnos, uno por expresión, repartidos entre los tres avatares (OpenAI 11, Mistral 10,
   DeepSeek 7, que termina con `sleep` y `wake`).
@@ -86,24 +111,37 @@ lógica de reproducción** que el debate real:
 
 ## Diseño
 
-- **Fondo:** vídeo de páginas de libro a pantalla completa, fijo, desenfocado y con poco
-  contraste, con un velo del tono del papel encima para que no compita con el contenido.
-- **El periódico** (1268 px de ancho máximo) domina la página: hoja de papel con grano,
-  sombra en los bordes y dos hojas de debajo que asoman. Blanco y negro; **el color solo lo
+- **Fondo:** vídeo de páginas de libro a pantalla completa, fijo, algo desenfocado y con un
+  velo oscuro suave, de modo que se intuye el texto pero no compite con el periódico.
+- **El periódico** (1268 px de ancho máximo) domina la página: papel prensa gris con grano,
+  manchas de papel viejo, luz en diagonal, bordes más oscuros, sombra profunda, esquinas
+  inferiores levantadas y dos hojas de debajo que asoman. Blanco y negro; **el color solo lo
   llevan las IAs**.
-- **Neumorfismo sutil sobre papel:** marcos de foto y titular hundidos, botones en relieve,
-  botón activo hundido.
-- **Portada en tres columnas:** índice de turnos · foto con OpenAI y Mistral cara a cara, el
-  titular (la pregunta) y el artículo del turno · DeepSeek Moderadora. Debajo, **Las
-  intervenciones** (rejilla de tarjetas) y **Opinión** (la conclusión, en bloque negro).
-- **Tipografía:** Oswald (cabecera y titulares) y Merriweather (texto).
+- **Cabecera** con «orejas» (el lema y la edición especial) y línea de fecha entre filetes.
+- **Portada en tres columnas:**
+  - **Izquierda · «En esta edición»:** índice numerado con el titular de cada argumento. Al
+    pulsar uno, la conversación salta a ese turno.
+  - **Centro · el debate:** la pregunta como titular y la conversación OpenAI ↔ Mistral
+    maquetada como la transcripción de una entrevista (OpenAI a la izquierda y Mistral a la
+    derecha, con un filete de su color; el gesto de cada turno, entre paréntesis).
+  - **Derecha · «En la mesa»:** las tres fotos de prensa. Las columnas laterales quedan fijas
+    mientras se lee; en móvil las fotos forman una tira fija arriba.
+  - Debajo, el **editorial** de DeepSeek: la cuestión abierta como titular y los acuerdos y
+    desacuerdos en dos columnas. Aparece cuando la conversación termina de verse.
+- **Movimiento, como El Profeta:** las fotos se mecen despacio dentro de su marco, el texto se
+  escribe solo y lo que se imprime nuevo entra con un fundido.
+- **Tipografía:** Newsreader para los títulos (cabecera, titulares, índice, letra capital) e
+  Inter para todo lo demás (texto, etiquetas y botones), en tinta casi negra.
 
 ### Accesibilidad
-- **Quién habla se identifica sin animación:** firma «Por OpenAI», pastilla «● Habla», borde
-  del color del modelo y el otro avatar atenuado y en gris.
-- **Movimiento reducido** (`prefers-reduced-motion`): BoopFace lo respeta solo y el texto
-  aparece completo en lugar de escribirse.
+- **Quién habla se identifica sin animación:** marco del color del modelo, estado «● Habla» /
+  «○ Escucha» / «Pensando…» bajo cada foto y firma con el nombre en cada turno.
+- **Movimiento reducido** (`prefers-reduced-motion`): BoopFace lo respeta solo, las fotos no
+  se mecen, no hay fundidos y el texto aparece entero (la reproducción deja una pausa de
+  lectura según la longitud del turno).
 - El texto que «se escribe solo» está entero para los lectores de pantalla.
+- La página nunca arrastra al lector mientras se escribe: si sube a releer, se queda donde
+  está.
 - Navegación completa con teclado (← → cambian de turno) y foco visible.
 - Pantalla estrecha (375 px): una sola columna, índice como tira horizontal y sin
   desplazamiento horizontal.
@@ -111,14 +149,15 @@ lógica de reproducción** que el debate real:
 ## Uso
 
 - **Configurar el debate en la portada:** la pregunta se escribe en el titular y la
-  personalidad de cada IA se elige en el pie de su foto.
-- **Navegar:** Anterior / Siguiente, contador «Turno 2 de 6», filtro Todos / OpenAI /
-  Mistral, Reproducir / Pausar (un turno cada 5 s) y clic en el índice o en la rejilla.
-- **Edición especial:** botón de la cabecera; «Volver al debate» para salir.
-
-> **Estado actual:** la portada aún muestra un **debate de ejemplo** al pulsar «Imprimir
-> edición» (`lib/muestra.ts`). Las rutas del debate real (`/api/turnos` y `/api/moderacion`)
-> ya devuelven las expresiones validadas; falta conectar la portada a ellas.
+  personalidad de cada IA se elige bajo su foto. «Imprimir edición» lanza el debate.
+- **Leer:** la conversación avanza sola. La barra de lectura, en una línea entre filetes:
+  «Ver: Todos · OpenAI · Mistral», Anterior / Siguiente, contador «2 / 6» y Pausar /
+  Reproducir; también el clic en el índice. **Filtrar pausa la conversación** y muestra solo lo
+  ya dicho de esa IA; al volver a «Todos» no aparece nada de golpe y sigue donde estaba.
+- **Detener** corta el debate en curso y deja impreso lo recibido. Si falla un proveedor o
+  Ollama, el error se muestra con un botón para reintentar solo esa fase (si falla la
+  moderación, los turnos se conservan).
+- **Edición especial:** la oreja derecha de la cabecera; «Volver al debate» para salir.
 
 ### Personalidades
 
@@ -155,7 +194,14 @@ Navegador ──▶ POST /api/turnos ──▶ OpenAI ⇄ Mistral         (servi
 | [lib/providers.ts](lib/providers.ts) | Llamadas a OpenAI y Mistral con timeout y modo JSON |
 | [lib/stream.ts](lib/stream.ts) | `streamTurns()` (lee el NDJSON) y `moderate()` (Ollama + `/api/moderacion`) |
 | [lib/edicion-especial.ts](lib/edicion-especial.ts) | Los 29 turnos de la edición especial |
-| [components/times/](components/times/) | El periódico: cabecera, índice, artículo principal, columna de la moderadora, rejilla, opinión y avatar |
+| [hooks/use-debate.ts](hooks/use-debate.ts) | Fases del debate (`idle → debating → moderating → done` o `error`), reintento por fase y detener |
+| [components/times/the-machine-times.tsx](components/times/the-machine-times.tsx) | Estado de la portada y reproducción automática (turno leído, lo ya «dicho», lo ya escrito) |
+| [components/times/debate-chat.tsx](components/times/debate-chat.tsx) | Titular, conversación y controles |
+| [components/times/participants.tsx](components/times/participants.tsx) | Las tres fotos: avatar, estado, gesto y personalidad |
+| [components/times/turn-index.tsx](components/times/turn-index.tsx) | Índice numerado con los titulares |
+| [components/times/opinion.tsx](components/times/opinion.tsx) | Editorial de la moderadora |
+| [components/times/typewriter.tsx](components/times/typewriter.tsx) | Texto que se escribe solo |
+| [scripts/copy-boopface.mjs](scripts/copy-boopface.mjs) | Copia BoopFace con skins a `public/vendor/` antes de `dev` y `build` |
 
 ### ¿Por qué Ollama se llama desde el navegador?
 
@@ -184,8 +230,8 @@ porque esa mezcla hace fallar a Ollama; el JSON se pide en el prompt.
 Respuesta `200`, `application/x-ndjson`, una línea por evento:
 
 ```json
-{"tipo":"turno","turno":{"n":1,"ronda":1,"modelo":"openai","personalidad":"analitica","texto":"...","expresion":"think","version":"gpt-4.1-mini"}}
-{"tipo":"turno","turno":{"n":2,"ronda":1,"modelo":"mistral","personalidad":"esceptica","texto":"...","expresion":"wary","version":"mistral-small-latest"}}
+{"tipo":"turno","turno":{"n":1,"ronda":1,"modelo":"openai","personalidad":"analitica","texto":"...","titulo":"Dos objetivos","expresion":"think","version":"gpt-4.1-mini"}}
+{"tipo":"turno","turno":{"n":2,"ronda":1,"modelo":"mistral","personalidad":"esceptica","texto":"...","titulo":"Evidencia","expresion":"wary","version":"mistral-small-latest"}}
 ...
 {"tipo":"fin"}
 ```
@@ -207,22 +253,30 @@ Si la expresión no era válida, el turno lleva `"expresion":"idle"` y `"expresi
 | Caso | Respuesta |
 | --- | --- |
 | JSON legible con expresión válida | `200` `{ acuerdos, desacuerdos, cuestion_abierta, expresion }` |
+| Un acuerdo o desacuerdo llega como objeto (`{"OpenAI": "…", "Mistral": "…"}`) | `200`, convertido en texto: `"OpenAI: …; Mistral: …"` |
 | Expresión inválida o ausente | `200` con `expresion: "idle"` y `expresion_recibida` |
 | Respuesta con prefijo `<think>…</think>` | `200` (se ignora el texto alrededor del JSON) |
-| Sin JSON legible | `422` `{ error }` |
+| JSON con fallos de formato (comillas sin escapar dentro de un texto, comas de más, comillas tipográficas, bloque ```json, saltos de línea) | `200`: se repara antes de leerlo ([lib/json-tolerante.ts](lib/json-tolerante.ts)) |
+| Sin JSON legible | `422` `{ error }`; el navegador vuelve a pedir la moderación **una vez** antes de mostrar el error |
 | Body vacío, no JSON o más de 20 000 caracteres | `400` `{ error }` |
 
 ### Pruebas realizadas
 
 - `/api/moderacion` con los seis casos de la tabla anterior: todos responden como se indica
   (con `"bailar"` → `idle` y `expresion_recibida: "bailar"`, texto intacto).
-- Debate real por `/api/turnos`: OpenAI eligió `think`, `think`, `bow`; Mistral (escéptica)
-  `inspect`, `inspect`, `shake`, con el texto limpio.
+- **Debate completo real** (OpenAI + Mistral + DeepSeek en local) en Chrome: los 6 turnos
+  llegan en unos 16 s y se reproducen uno a uno; el editorial aparece al terminar (≈ 50 s la
+  primera vez, por la carga del modelo). Cada avatar reproduce su expresión (p. ej. OpenAI
+  `think` / `affirm`, Mistral `wary` / `inspect` / `refuse`, DeepSeek `waiting` → `ponder`) y
+  el índice muestra los titulares de cada modelo. Sin errores en consola.
+- Errores en el navegador: sin claves → mensaje y «Reintentar el debate»; Ollama caído →
+  «Reintentar la moderación» con los turnos conservados; Detener → «Edición detenida».
 - Edición especial recorrida con Playwright en Chrome, escuchando el evento `action-state` de
   cada avatar: los 28 turnos reproducen su expresión en el avatar correcto, también hacia
   atrás, y el turno 29 queda en reposo con el aviso. Sin errores en consola.
 - 1440 px y 375 px, con y sin `prefers-reduced-motion`: sin desplazamiento horizontal.
-- `npm run typecheck` y `npm run lint` sin errores.
+- `npm run typecheck`, `npm run lint` y `npm run build` sin errores; la build de producción
+  (`npm start`) probada en Chrome con las skins y la reproducción.
 
 ## Puesta en marcha (local)
 
@@ -247,6 +301,13 @@ Si la expresión no era válida, el turno lleva `"expresion":"idle"` y `"expresi
    npm run dev
    ```
    Abre http://localhost:3000. En local Ollama ya acepta peticiones desde `localhost`.
+   `npm run dev` y `npm run build` copian antes BoopFace a `public/vendor/` (lo hacen solos).
+
+Si los modelos de Ollama están en otra carpeta (p. ej. `D:\Ollama\Models`), arráncalo con
+`OLLAMA_MODELS` apuntando a ella; en PowerShell:
+```powershell
+$env:OLLAMA_MODELS="D:\Ollama\Models"; $env:OLLAMA_ORIGINS="https://<tu-app>.vercel.app,http://localhost:3000"; ollama serve
+```
 
 Las variables `NEXT_PUBLIC_*` se incrustan en el JavaScript del navegador **al hacer el build**:
 si las cambias en Vercel, hay que volver a desplegar.
@@ -287,8 +348,8 @@ si las cambias en Vercel, hay que volver a desplegar.
   con escudos suelen bloquearlo.
 - **DeepSeek de 8B** varía entre ejecuciones y a veces atribuye una idea al participante
   equivocado. Conviene leer la conclusión junto a las intervenciones.
-- **Vídeo de fondo:** el archivo actual es una vista previa con marca de agua; hay que
-  sustituirlo por la versión con licencia antes de publicar.
+- **Vídeo de fondo:** es una vista previa de Artlist con marca de agua. Se usa solo en esta
+  actividad de clase, sin publicarla ni con fines comerciales.
 
 ---
 
@@ -338,7 +399,7 @@ Timeouts: `OLLAMA_TIMEOUT_MS` (180 000) y `OPENAI_TIMEOUT_MS` (60 000).
 
 | Comando | Qué hace |
 | --- | --- |
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` / `npm start` | Build y servidor de producción |
+| `npm run dev` | Servidor de desarrollo (antes copia BoopFace a `public/vendor/`) |
+| `npm run build` / `npm start` | Build (también copia BoopFace) y servidor de producción |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |

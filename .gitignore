@@ -37,3 +37,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# BoopFace copiado desde node_modules (scripts/copy-boopface.mjs)
+/public/vendor/

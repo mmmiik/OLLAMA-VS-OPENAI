@@ -101,7 +101,7 @@ export async function POST(request: Request) {
             // El modelo genera texto y expresion; se valida aquí, en el
             // servidor: si la expresión falta o no está en el catálogo se
             // usa "idle" y el texto se conserva.
-            const { texto, expresion, expresion_recibida } =
+            const { texto, titulo, expresion, expresion_recibida } =
               parseIntervencion(respuesta)
             // Quién habla y con qué personalidad lo decide el servidor a
             // partir de la configuración, nunca la respuesta del modelo.
@@ -113,6 +113,7 @@ export async function POST(request: Request) {
               texto,
               expresion,
               ...(expresion_recibida !== undefined && { expresion_recibida }),
+              ...(titulo && { titulo }),
               version: VERSION[seat],
             }
             turnos.push(turno)
